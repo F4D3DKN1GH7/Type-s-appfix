@@ -87,6 +87,15 @@
   </section>
 
   <section class="panel">
+    <div class="label"><span>Battery protection</span><span id="volt">—</span></div>
+    <p class="hint">The lamps have no shut-off timer. They switch themselves off only when
+      the car battery drops below a set voltage. This shows and changes that setting.</p>
+    <div class="modes" id="lvp"></div>
+    <p id="lvpInfo" class="hint" style="margin-bottom:0">Connect, then tap Read.</p>
+    <div class="row" style="margin-top:10px"><button id="lvpRead" class="grow" disabled>Read from lamps</button></div>
+  </section>
+
+  <section class="panel">
     <details>
       <summary>Lamp password &amp; log</summary>
       <p class="hint">Leave blank unless you set a password on the lamps in the old app.
@@ -182,6 +191,44 @@ function passwordPacket(pw) {
   return finish(p);
 }
 
+/* Low-voltage protection (the lamps' only automatic shut-off).
+   Voltages are in tenths of a volt, times in seconds. Fog lamps measure 0.8 V lower
+   than the app displays, so the app subtracts 8 when sending and adds 8 when reading. */
+const CMD_SET_VOLTAGE = 3, CMD_GET_VOLTAGE = 7, FOG_VOLT_SHIFT = 8;
+// [recovery, L level, L wait, LL level, LL wait]: the app's own presets
+const LVP_PRESETS = {
+  Off:  [124, 0,   1800, 0,   10],
+  Low:  [123, 119, 1800, 112, 10],
+  Mid:  [124, 120, 1800, 113, 10],
+  High: [125, 121, 1800, 114, 10],
+};
+
+function getVoltagePacket() {
+  const p = new Uint8Array(20);
+  p[0] = HEADER; p[1] = seq; p[2] = CMD_GET_VOLTAGE;
+  return finish(p);
+}
+
+function setVoltagePacket([rec, l, lt, ll, llt]) {
+  const sh = v => Math.max(v - FOG_VOLT_SHIFT, 0);
+  const p = new Uint8Array(20);
+  p[0] = HEADER; p[1] = seq; p[2] = CMD_SET_VOLTAGE;
+  p[3] = 1 | 2 | 4;
+  p[4] = sh(rec) & 0xff;
+  p[5] = sh(l) & 0xff; p[6] = (lt >> 8) & 0xff; p[7] = lt & 0xff;
+  p[8] = sh(ll) & 0xff; p[9] = (llt >> 8) & 0xff; p[10] = llt & 0xff;
+  return finish(p);
+}
+
+function parseVoltage(d) {
+  const up = v => (v === 0 ? 0 : v + FOG_VOLT_SHIFT);
+  return {
+    current: up(d[3]), recovery: up(d[4]),
+    lLevel: up(d[5]), lTime: d[6] * 256 + d[7],
+    llLevel: up(d[8]), llTime: d[9] * 256 + d[10],
+  };
+}
+
 // 49-color palette used by the lamps: 12 hues x 4 saturation steps, plus white (48)
 function paletteRgb(i) {
   if (i === 48) return "#ffffff";
@@ -223,18 +270,39 @@ async function sendAll(makePacket) {
   }
 }
 
+/* Auto-reconnect: only while this page is open and visible. Retries back off
+   from 2 s to 30 s, and stop completely when the page is hidden or closed. */
+function scheduleReconnect(lamp) {
+  clearTimeout(lamp.retryTimer);
+  if (lamp.manualOff || document.hidden || lamp.status === "connected") return;
+  const delay = Math.min(2000 * 2 ** (lamp.retries || 0), 30000);
+  lamp.retries = (lamp.retries || 0) + 1;
+  lamp.status = "reconnecting"; render();
+  lamp.retryTimer = setTimeout(() => reconnect(lamp.device.id), delay);
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), ms))]);
+}
+
+function rememberDevices() {
+  localStorage.setItem("fogLamps", JSON.stringify([...lamps.keys()]));
+}
+
 async function setupLamp(device) {
   let lamp = lamps.get(device.id);
   if (!lamp) {
     lamp = { device, status: "connecting" };
     lamps.set(device.id, lamp);
+    rememberDevices();
     device.addEventListener("gattserverdisconnected", () => {
+      if (lamp.status === "connected") log(`${device.name}: disconnected`);
       lamp.status = "disconnected"; render();
-      log(`${device.name}: disconnected`);
+      if (!lamp.busy) scheduleReconnect(lamp);   // failed attempts reschedule themselves
     });
   }
   lamp.status = "connecting"; render();
-  const server = await device.gatt.connect();
+  const server = await withTimeout(device.gatt.connect(), 10000);
   const svc = await server.getPrimaryService(SERVICE);
   lamp.write = await svc.getCharacteristic(WRITE_CHAR);
   try {
@@ -243,13 +311,45 @@ async function setupLamp(device) {
       const raw = new Uint8Array(ev.target.value.buffer);
       const d = teaDecrypt(raw);
       log(`${device.name} ← cmd ${d[2]} status ${d[3]}  [${hex(d)}]`);
+      handleReply(lamp, d);
     });
     await n.startNotifications();
   } catch (e) { log(`${device.name}: notifications unavailable (${e.message})`); }
-  lamp.status = "connected"; render();
+  lamp.status = "connected"; lamp.retries = 0; render();
   log(`${device.name}: connected`);
   await writeTo(lamp, passwordPacket($("password").value.trim()));
   await writeTo(lamp, lightPacket(state));
+  await writeTo(lamp, getVoltagePacket());
+}
+
+function handleReply(lamp, d) {
+  const name = lamp.device.name;
+  if (d[0] !== HEADER) return;
+  if (d[2] === CMD_PASSWORD && d[3] !== 0) log(`${name}: password rejected — enter the lamp password below`);
+  if (d[2] === CMD_SET_VOLTAGE) log(`${name}: battery protection ${d[3] === 0 ? "saved" : "NOT saved"}`);
+  if (d[2] === CMD_GET_VOLTAGE) { lamp.voltage = parseVoltage(d); renderVoltage(); }
+}
+
+const fmtV = v => (v / 10).toFixed(1) + " V";
+const fmtT = s => (s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`);
+function lvpName(v) {
+  if (!v) return null;
+  const hit = Object.entries(LVP_PRESETS).find(([, p]) =>
+    (p[1] === 0 ? v.lLevel === 0 && v.llLevel === 0
+      : p[0] === v.recovery && p[1] === v.lLevel && p[2] === v.lTime && p[3] === v.llLevel && p[4] === v.llTime));
+  return hit ? hit[0] : "Custom";
+}
+
+function renderVoltage() {
+  const v = [...lamps.values()].map(l => l.voltage).find(Boolean);
+  $("volt").textContent = v ? `Battery now ${fmtV(v.current)}` : "—";
+  const name = lvpName(v);
+  document.querySelectorAll("#lvp button").forEach(b => b.classList.toggle("sel", b.dataset.p === name));
+  if (!v) return;
+  $("lvpInfo").textContent = v.lLevel === 0 && v.llLevel === 0
+    ? "Protection is OFF: the lamps will stay on until the battery is flat."
+    : `${name}: off after the battery stays under ${fmtV(v.lLevel)} for ${fmtT(v.lTime)}, ` +
+      `or under ${fmtV(v.llLevel)} for ${fmtT(v.llTime)}. They can turn back on above ${fmtV(v.recovery)}.`;
 }
 
 async function connect() {
@@ -266,8 +366,35 @@ async function connect() {
 
 async function reconnect(id) {
   const lamp = lamps.get(id);
-  try { await setupLamp(lamp.device); } catch (e) { lamp.status = "disconnected"; render(); log(`${lamp.device.name}: ${e.message}`); }
+  if (!lamp || lamp.status === "connected" || lamp.busy) return;
+  lamp.busy = true;
+  try { await setupLamp(lamp.device); }
+  catch (e) {
+    try { lamp.device.gatt.disconnect(); } catch (_) {}
+    lamp.status = "disconnected"; render();
+    scheduleReconnect(lamp);
+  } finally { lamp.busy = false; }
 }
+
+// Lamps picked before are remembered by Chrome; reconnect to them when the page opens.
+async function restoreLamps() {
+  if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+  const known = JSON.parse(localStorage.getItem("fogLamps") || "[]");
+  try {
+    for (const device of await navigator.bluetooth.getDevices()) {
+      if (!known.includes(device.id)) continue;
+      log(`${device.name}: looking for remembered lamp`);
+      setupLamp(device).catch(() => scheduleReconnect(lamps.get(device.id)));
+    }
+  } catch (e) { /* not supported in this Chrome: user taps Connect instead */ }
+}
+
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => {
+  for (const lamp of lamps.values()) {
+    if (document.hidden) clearTimeout(lamp.retryTimer);
+    else if (lamp.status !== "connected") { lamp.retries = 0; scheduleReconnect(lamp); }
+  }
+});
 
 /* ---------- UI ---------- */
 let pending = null;
@@ -281,6 +408,8 @@ function apply(immediate) {
 function render() {
   const anyConnected = [...lamps.values()].some(l => l.status === "connected");
   $("power").disabled = !anyConnected;
+  $("lvpRead").disabled = !anyConnected;
+  document.querySelectorAll("#lvp button").forEach(b => { b.disabled = !anyConnected; });
   $("power").textContent = state.on ? "On" : "Off";
   $("power").className = state.on ? "on" : "";
   $("devices").innerHTML = "";
@@ -289,7 +418,7 @@ function render() {
     row.className = "dev";
     const cls = l.status === "connected" ? "ok" : l.status === "disconnected" ? "bad" : "";
     row.innerHTML = `<span><span class="dot ${cls}"></span>${l.device.name || "Lamp"} · ${l.status}</span>`;
-    if (l.status === "disconnected") {
+    if (l.status === "disconnected" || l.status === "reconnecting") {
       const b = document.createElement("button");
       b.textContent = "Reconnect"; b.onclick = () => reconnect(id);
       row.appendChild(b);
@@ -342,6 +471,17 @@ function build() {
   $("speed").oninput = e => { state.speed = +e.target.value; apply(false); };
   $("power").onclick = () => { state.on = !state.on; apply(true); };
   $("connect").onclick = connect;
+  for (const name of Object.keys(LVP_PRESETS)) {
+    const b = document.createElement("button");
+    b.textContent = name; b.dataset.p = name;
+    b.onclick = () => {
+      if (name === "Off" && !confirm("Turn off battery protection? The lamps will then stay on until the battery is flat.")) return;
+      sendAll(() => setVoltagePacket(LVP_PRESETS[name]));
+      setTimeout(() => sendAll(getVoltagePacket), 600);
+    };
+    $("lvp").appendChild(b);
+  }
+  $("lvpRead").onclick = () => sendAll(getVoltagePacket);
   $("password").value = localStorage.getItem("fogPw") || "";
   $("password").onchange = e => {
     localStorage.setItem("fogPw", e.target.value.trim());
@@ -358,8 +498,8 @@ function build() {
   render();
 }
 
-if (typeof window !== "undefined" && typeof document !== "undefined") build();
-if (typeof module !== "undefined") module.exports = { teaEncrypt, teaDecrypt, lightPacket, passwordPacket, state };
+if (typeof window !== "undefined" && typeof document !== "undefined") { build(); restoreLamps(); }
+if (typeof module !== "undefined") module.exports = { teaEncrypt, teaDecrypt, lightPacket, passwordPacket, getVoltagePacket, setVoltagePacket, parseVoltage, LVP_PRESETS, state };
 </script>
 </body>
 </html>

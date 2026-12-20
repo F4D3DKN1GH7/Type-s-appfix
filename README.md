@@ -19,6 +19,10 @@ beyond Bluetooth / Nearby devices.
 - Several lamp controllers at once (every change goes to all connected lamps)
 - Optional lamp password (only needed if one was set in the official app)
 - Remembers your last settings in the browser
+- Reconnects by itself if a lamp drops out, but only while the page is open and on screen
+  (retries back off from 2 s to 30 s and stop when you switch away)
+- **Battery protection:** shows the battery voltage and the lamps' low-voltage cut-off,
+  and lets you pick the app's Off / Low / Mid / High presets
 
 ## Use
 
@@ -60,7 +64,22 @@ Each command is 20 bytes:
 | 7–18 | zero (for the password command, bytes 3+ hold the ASCII password) |
 | 19 | checksum: sum of bytes 1–18, low byte |
 
-"Off" is the header byte followed by zeros. The first 16 bytes are then
+"Off" is the header byte followed by zeros.
+
+Command `7` reads the low-voltage protection and command `3` sets it
+(bytes 3–10: flags `0x07`, recovery, L level, L wait hi/lo, LL level, LL wait hi/lo).
+Voltages are in tenths of a volt, waits in seconds. Fog lamps report and take
+values 0.8 V (8) lower than the app shows.
+
+| Preset | Recovery | Off if under… | …for | Or under… | …for |
+| --- | --- | --- | --- | --- | --- |
+| Off | 12.4 V | (disabled) | | (disabled) | |
+| Low | 12.3 V | 11.9 V | 30 min | 11.2 V | 10 s |
+| Mid | 12.4 V | 12.0 V | 30 min | 11.3 V | 10 s |
+| High | 12.5 V | 12.1 V | 30 min | 11.4 V | 10 s |
+
+The lamps have no shut-off timer of their own; this voltage cut-off is the only
+automatic off. The first 16 bytes are then
 encrypted with TEA (32 rounds, big-endian words, key `adf78er3haf88ad0`);
 the last 4 bytes are sent as-is. Replies on the notify characteristic use the
 same encryption.
