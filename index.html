@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<title>Fog Lamp Controller</title>
+<style>
+  :root {
+    --bg: #111214; --panel: #1b1d21; --line: #2b2e34; --text: #eceef1;
+    --muted: #9aa0a8; --accent: #4da3ff; --ok: #3ecf8e; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px 32px;
+  }
+  main { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+  h1 { font-size: 20px; margin: 4px 0 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .label { font-size: 13px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+  button {
+    font: inherit; color: var(--text); background: #262a31; border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px; cursor: pointer; min-height: 44px;
+  }
+  button:active { transform: scale(.98); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.on { background: var(--ok); border-color: var(--ok); color: #08130d; font-weight: 600; }
+  button.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .grow { flex: 1; }
+  #devices { display: grid; gap: 8px; margin-top: 10px; }
+  .dev { display: flex; justify-content: space-between; align-items: center; font-size: 14px;
+         background: #15171a; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 8px; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  #palette { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+  #palette button { min-height: 0; aspect-ratio: 1; padding: 0; border-radius: 7px; border: 1px solid #0006; }
+  #palette .white { grid-column: span 12; aspect-ratio: auto; height: 34px; background: #fff; color: #111; font-size: 13px; }
+  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .subs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+  .subs button { min-height: 38px; padding: 6px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 30px; }
+  input[type=password], input[type=text] {
+    font: inherit; color: var(--text); background: #15171a; border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; min-height: 44px; width: 100%;
+  }
+  .hint { font-size: 13px; color: var(--muted); }
+  .warn { color: #ffcf6b; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  #log { font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--muted); white-space: pre-wrap;
+         max-height: 220px; overflow: auto; margin-top: 8px; }
+  #swatch { width: 26px; height: 26px; border-radius: 7px; border: 1px solid #0006; display: inline-block; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fog Lamp Controller</h1>
+
+  <section class="panel">
+    <div class="row">
+      <button id="connect" class="primary grow">Connect lamps</button>
+      <button id="power" disabled>Off</button>
+    </div>
+    <p id="support" class="hint" hidden></p>
+    <div id="devices"></div>
+  </section>
+
+  <section class="panel">
+    <div class="label"><span>Color</span><span id="swatch"></span></div>
+    <div id="palette"></div>
+  </section>
+
+  <section class="panel">
+    <div class="label"><span>Brightness</span><span id="bVal">100%</span></div>
+    <input id="brightness" type="range" min="1" max="100" value="100">
+    <div class="label" style="margin-top:10px"><span>Speed (effects)</span><span id="sVal">50</span></div>
+    <input id="speed" type="range" min="0" max="100" value="50">
+  </section>
+
+  <section class="panel">
+    <div class="label"><span>Mode</span><span id="modeName">Glow</span></div>
+    <div class="modes" id="modes"></div>
+    <div class="subs" id="subs" hidden></div>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Lamp password &amp; log</summary>
+      <p class="hint">Leave blank unless you set a password on the lamps in the old app.
+        It is sent to the lamps when they connect and is kept only in this browser.</p>
+      <input id="password" type="password" maxlength="16" autocomplete="off" placeholder="Lamp password (optional)">
+      <div id="log"></div>
+    </details>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* ---------- Protocol (from the Type S app, "Series" / smart fog light path) ---------- */
+const SERVICE = "8d96a001-0106-64c2-0001-9acc4838521c";
+const WRITE_CHAR = "8d96b001-0106-64c2-0001-9acc4838521c";
+const NOTIFY_CHAR = "8d96b002-0106-64c2-0001-9acc4838521c";
+const NAME_PREFIXES = ["TYPE_S_LED_FL"];
+const HEADER = 0x45;          // 'E': Series-family packet
+const CMD_LIGHT = 0, CMD_PASSWORD = 1;
+const FOG_BRIGHTNESS_SCALE = 0.7;   // the app caps fog lamps at 70% drive
+
+// TEA, 32 rounds, fixed key "adf78er3haf88ad0", big-endian words.
+// Only whole 8-byte blocks are encrypted; trailing bytes are sent as-is.
+const KEY = (() => {
+  const b = new TextEncoder().encode("adf78er3haf88ad0");
+  const dv = new DataView(b.buffer);
+  return [0, 4, 8, 12].map(o => dv.getUint32(o, false));
+})();
+const DELTA = 0x9E3779B9;
+
+function teaEncrypt(input) {
+  const out = new Uint8Array(input);
+  const dv = new DataView(out.buffer);
+  const [k0, k1, k2, k3] = KEY;
+  for (let o = 0; o + 8 <= out.length; o += 8) {
+    let v0 = dv.getUint32(o, false), v1 = dv.getUint32(o + 4, false), sum = 0;
+    for (let i = 0; i < 32; i++) {
+      sum = (sum + DELTA) >>> 0;
+      v0 = (v0 + ((((v1 << 4) + k0) ^ (v1 + sum) ^ ((v1 >>> 5) + k1)) >>> 0)) >>> 0;
+      v1 = (v1 + ((((v0 << 4) + k2) ^ (v0 + sum) ^ ((v0 >>> 5) + k3)) >>> 0)) >>> 0;
+    }
+    dv.setUint32(o, v0, false); dv.setUint32(o + 4, v1, false);
+  }
+  return out;
+}
+
+function teaDecrypt(input) {
+  const out = new Uint8Array(input);
+  const dv = new DataView(out.buffer);
+  const [k0, k1, k2, k3] = KEY;
+  for (let o = 0; o + 8 <= out.length; o += 8) {
+    let v0 = dv.getUint32(o, false), v1 = dv.getUint32(o + 4, false), sum = 0xC6EF3720;
+    for (let i = 0; i < 32; i++) {
+      v1 = (v1 - ((((v0 << 4) + k2) ^ (v0 + sum) ^ ((v0 >>> 5) + k3)) >>> 0)) >>> 0;
+      v0 = (v0 - ((((v1 << 4) + k0) ^ (v1 + sum) ^ ((v1 >>> 5) + k1)) >>> 0)) >>> 0;
+      sum = (sum - DELTA) >>> 0;
+    }
+    dv.setUint32(o, v0, false); dv.setUint32(o + 4, v1, false);
+  }
+  return out;
+}
+
+let seq = 0;
+function finish(p) {                       // checksum over bytes 1..18 -> byte 19, then encrypt
+  let s = 0;
+  for (let i = 1; i < 19; i++) s += p[i];
+  p[19] = s & 0xff;
+  seq = (seq + 1) & 0xff;
+  return teaEncrypt(p);
+}
+
+// mode byte: Glow 0x10, Blink 0x20, Strobe 0x30, Fade 0x40, Prism 0x60+n, Cycle 0x70+n (n = 1..10)
+function lightPacket(st) {
+  const p = new Uint8Array(20);
+  p[0] = HEADER;
+  if (st.on) {
+    p[1] = seq;
+    p[2] = CMD_LIGHT;
+    p[3] = (st.mode << 4) + (st.mode === 6 || st.mode === 7 ? st.sub : 0);
+    p[4] = Math.trunc(st.brightness * FOG_BRIGHTNESS_SCALE);
+    p[5] = 100 - st.speed;
+    p[6] = st.color;
+    p[7] = 0;
+  }
+  return finish(p);
+}
+
+function passwordPacket(pw) {
+  const p = new Uint8Array(20);
+  p[0] = HEADER; p[1] = seq; p[2] = CMD_PASSWORD;
+  new TextEncoder().encode(pw).slice(0, 16).forEach((b, i) => { p[3 + i] = b; });
+  return finish(p);
+}
+
+// 49-color palette used by the lamps: 12 hues x 4 saturation steps, plus white (48)
+function paletteRgb(i) {
+  if (i === 48) return "#ffffff";
+  const h = Math.floor(i / 4) * 30, s = (4 - (i % 4)) / 4;
+  return `hsl(${h} 100% ${100 - s * 50}%)`;
+}
+
+/* ---------- State ---------- */
+const MODES = [
+  { id: 1, name: "Glow" }, { id: 2, name: "Blink" }, { id: 3, name: "Strobe" }, { id: 4, name: "Fade" },
+  { id: 6, name: "Prism", subs: 10 }, { id: 7, name: "Cycle", subs: 10 },
+];
+const saved = JSON.parse(localStorage.getItem("fogState") || "{}");
+const state = Object.assign({ on: true, mode: 1, sub: 1, color: 0, brightness: 100, speed: 50 }, saved);
+const lamps = new Map();   // id -> { device, write, status }
+
+/* ---------- Bluetooth ---------- */
+const $ = id => document.getElementById(id);
+const hex = a => Array.from(a, b => b.toString(16).padStart(2, "0")).join(" ");
+function log(msg) {
+  const el = $("log");
+  el.textContent = `${new Date().toLocaleTimeString()}  ${msg}\n` + el.textContent.slice(0, 6000);
+}
+
+async function writeTo(lamp, data) {
+  lamp.queue = (lamp.queue || Promise.resolve()).then(async () => {
+    try {
+      if (lamp.write.properties.write) await lamp.write.writeValueWithResponse(data);
+      else await lamp.write.writeValueWithoutResponse(data);
+    } catch (e) { log(`${lamp.device.name}: write failed (${e.message})`); }
+  });
+  return lamp.queue;
+}
+
+async function sendAll(makePacket) {
+  for (const lamp of lamps.values()) {
+    if (lamp.status !== "connected") continue;
+    await writeTo(lamp, makePacket());
+  }
+}
+
+async function setupLamp(device) {
+  let lamp = lamps.get(device.id);
+  if (!lamp) {
+    lamp = { device, status: "connecting" };
+    lamps.set(device.id, lamp);
+    device.addEventListener("gattserverdisconnected", () => {
+      lamp.status = "disconnected"; render();
+      log(`${device.name}: disconnected`);
+    });
+  }
+  lamp.status = "connecting"; render();
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(SERVICE);
+  lamp.write = await svc.getCharacteristic(WRITE_CHAR);
+  try {
+    const n = await svc.getCharacteristic(NOTIFY_CHAR);
+    n.addEventListener("characteristicvaluechanged", ev => {
+      const raw = new Uint8Array(ev.target.value.buffer);
+      const d = teaDecrypt(raw);
+      log(`${device.name} ← cmd ${d[2]} status ${d[3]}  [${hex(d)}]`);
+    });
+    await n.startNotifications();
+  } catch (e) { log(`${device.name}: notifications unavailable (${e.message})`); }
+  lamp.status = "connected"; render();
+  log(`${device.name}: connected`);
+  await writeTo(lamp, passwordPacket($("password").value.trim()));
+  await writeTo(lamp, lightPacket(state));
+}
+
+async function connect() {
+  try {
+    const device = await navigator.bluetooth.requestDevice({
+      filters: NAME_PREFIXES.map(namePrefix => ({ namePrefix })).concat([{ services: [SERVICE] }]),
+      optionalServices: [SERVICE],
+    });
+    await setupLamp(device);
+  } catch (e) {
+    if (e.name !== "NotFoundError") log(`Connect failed: ${e.message}`);
+  }
+}
+
+async function reconnect(id) {
+  const lamp = lamps.get(id);
+  try { await setupLamp(lamp.device); } catch (e) { lamp.status = "disconnected"; render(); log(`${lamp.device.name}: ${e.message}`); }
+}
+
+/* ---------- UI ---------- */
+let pending = null;
+function apply(immediate) {
+  localStorage.setItem("fogState", JSON.stringify(state));
+  render();
+  clearTimeout(pending);
+  pending = setTimeout(() => sendAll(() => lightPacket(state)), immediate ? 0 : 90);
+}
+
+function render() {
+  const anyConnected = [...lamps.values()].some(l => l.status === "connected");
+  $("power").disabled = !anyConnected;
+  $("power").textContent = state.on ? "On" : "Off";
+  $("power").className = state.on ? "on" : "";
+  $("devices").innerHTML = "";
+  for (const [id, l] of lamps) {
+    const row = document.createElement("div");
+    row.className = "dev";
+    const cls = l.status === "connected" ? "ok" : l.status === "disconnected" ? "bad" : "";
+    row.innerHTML = `<span><span class="dot ${cls}"></span>${l.device.name || "Lamp"} · ${l.status}</span>`;
+    if (l.status === "disconnected") {
+      const b = document.createElement("button");
+      b.textContent = "Reconnect"; b.onclick = () => reconnect(id);
+      row.appendChild(b);
+    }
+    $("devices").appendChild(row);
+  }
+  $("swatch").style.background = paletteRgb(state.color);
+  document.querySelectorAll("#palette button").forEach(b => b.classList.toggle("sel", +b.dataset.i === state.color));
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("sel", +b.dataset.m === state.mode));
+  const m = MODES.find(x => x.id === state.mode);
+  $("modeName").textContent = m.subs ? `${m.name} ${state.sub}` : m.name;
+  const subs = $("subs");
+  subs.hidden = !m.subs;
+  if (m.subs) {
+    subs.innerHTML = "";
+    for (let i = 1; i <= m.subs; i++) {
+      const b = document.createElement("button");
+      b.textContent = i; if (i === state.sub) b.classList.add("sel");
+      b.onclick = () => { state.sub = i; apply(true); };
+      subs.appendChild(b);
+    }
+  }
+  $("bVal").textContent = state.brightness + "%";
+  $("sVal").textContent = state.speed;
+}
+
+function build() {
+  const pal = $("palette");
+  // column = hue, row = saturation step
+  for (let row = 0; row < 4; row++) for (let hue = 0; hue < 12; hue++) {
+    const i = hue * 4 + row, b = document.createElement("button");
+    b.dataset.i = i; b.style.background = paletteRgb(i); b.title = `Color ${i}`;
+    b.onclick = () => { state.color = i; state.on = true; apply(true); };
+    pal.appendChild(b);
+  }
+  const w = document.createElement("button");
+  w.className = "white"; w.dataset.i = 48; w.textContent = "White";
+  w.onclick = () => { state.color = 48; state.on = true; apply(true); };
+  pal.appendChild(w);
+
+  for (const m of MODES) {
+    const b = document.createElement("button");
+    b.textContent = m.name; b.dataset.m = m.id;
+    b.onclick = () => { state.mode = m.id; state.on = true; apply(true); };
+    $("modes").appendChild(b);
+  }
+  $("brightness").value = state.brightness;
+  $("speed").value = state.speed;
+  $("brightness").oninput = e => { state.brightness = +e.target.value; apply(false); };
+  $("speed").oninput = e => { state.speed = +e.target.value; apply(false); };
+  $("power").onclick = () => { state.on = !state.on; apply(true); };
+  $("connect").onclick = connect;
+  $("password").value = localStorage.getItem("fogPw") || "";
+  $("password").onchange = e => {
+    localStorage.setItem("fogPw", e.target.value.trim());
+    sendAll(() => passwordPacket(e.target.value.trim()));
+  };
+
+  if (!navigator.bluetooth) {
+    $("connect").disabled = true;
+    const s = $("support");
+    s.hidden = false; s.className = "hint warn";
+    s.textContent = "This browser can't use Bluetooth. On Android, open this page in Chrome " +
+      "(over https or from localhost) and allow Nearby devices.";
+  }
+  render();
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined") build();
+if (typeof module !== "undefined") module.exports = { teaEncrypt, teaDecrypt, lightPacket, passwordPacket, state };
+</script>
+</body>
+</html>
