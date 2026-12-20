@@ -65,6 +65,8 @@
       <button id="power" disabled>Off</button>
     </div>
     <p id="support" class="hint" hidden></p>
+    <p class="hint" style="margin:10px 0 0">Lamps not in the list?
+      <button id="showAll" style="min-height:0;padding:4px 10px;font-size:13px">Show all nearby devices</button></p>
     <div id="devices"></div>
   </section>
 
@@ -113,7 +115,14 @@
 const SERVICE = "8d96a001-0106-64c2-0001-9acc4838521c";
 const WRITE_CHAR = "8d96b001-0106-64c2-0001-9acc4838521c";
 const NOTIFY_CHAR = "8d96b002-0106-64c2-0001-9acc4838521c";
-const NAME_PREFIXES = ["TYPE_S_LED_FL"];
+const NAME_PREFIXES = ["TYPE_S", "TPS_"];
+// Every service the Type S app knows, so "show all devices" can still open the lamp
+const KNOWN_SERVICES = [
+  "8d96a001-0106-64c2-0001-9acc4838521c", "8d96a001-0109-64c2-0001-9acc4838521c",
+  "8d96a001-0003-64c2-0001-9acc4838521c", "8d96a001-0004-64c2-0001-9acc4838521c",
+  "8d96a001-0005-64c2-0001-9acc4838521c", "8d96a001-0108-64c2-0001-9acc4838521c",
+  "8d96b001-5551-64c2-0001-9acc4838521c", "0000ffe0-0000-1000-8000-00805f9b34fb",
+];
 const HEADER = 0x45;          // 'E': Series-family packet
 const CMD_LIGHT = 0, CMD_PASSWORD = 1;
 const FOG_BRIGHTNESS_SCALE = 0.7;   // the app caps fog lamps at 70% drive
@@ -303,7 +312,16 @@ async function setupLamp(device) {
   }
   lamp.status = "connecting"; render();
   const server = await withTimeout(device.gatt.connect(), 10000);
-  const svc = await server.getPrimaryService(SERVICE);
+  let svc;
+  try { svc = await server.getPrimaryService(SERVICE); }
+  catch (e) {
+    let found = [];
+    try { found = (await server.getPrimaryServices()).map(x => x.uuid); } catch (_) {}
+    log(`${device.name}: fog lamp service not found. Services seen: ${found.join(", ") || "none"}`);
+    lamp.manualOff = true;          // wrong device: don't keep retrying
+    device.gatt.disconnect();
+    throw new Error("not a fog lamp controller");
+  }
   lamp.write = await svc.getCharacteristic(WRITE_CHAR);
   try {
     const n = await svc.getCharacteristic(NOTIFY_CHAR);
@@ -352,15 +370,16 @@ function renderVoltage() {
       `or under ${fmtV(v.llLevel)} for ${fmtT(v.llTime)}. They can turn back on above ${fmtV(v.recovery)}.`;
 }
 
-async function connect() {
+async function connect(showAll) {
   try {
-    const device = await navigator.bluetooth.requestDevice({
-      filters: NAME_PREFIXES.map(namePrefix => ({ namePrefix })).concat([{ services: [SERVICE] }]),
-      optionalServices: [SERVICE],
-    });
+    const device = await navigator.bluetooth.requestDevice(showAll === true
+      ? { acceptAllDevices: true, optionalServices: KNOWN_SERVICES }
+      : { filters: NAME_PREFIXES.map(namePrefix => ({ namePrefix })).concat([{ services: [SERVICE] }]),
+          optionalServices: KNOWN_SERVICES });
+    log(`Picked "${device.name || "(no name)"}"`);
     await setupLamp(device);
   } catch (e) {
-    if (e.name !== "NotFoundError") log(`Connect failed: ${e.message}`);
+    log(e.name === "NotFoundError" ? "No lamp picked" : `Connect failed: ${e.message}`);
   }
 }
 
@@ -470,7 +489,8 @@ function build() {
   $("brightness").oninput = e => { state.brightness = +e.target.value; apply(false); };
   $("speed").oninput = e => { state.speed = +e.target.value; apply(false); };
   $("power").onclick = () => { state.on = !state.on; apply(true); };
-  $("connect").onclick = connect;
+  $("connect").onclick = () => connect(false);
+  $("showAll").onclick = () => connect(true);
   for (const name of Object.keys(LVP_PRESETS)) {
     const b = document.createElement("button");
     b.textContent = name; b.dataset.p = name;
