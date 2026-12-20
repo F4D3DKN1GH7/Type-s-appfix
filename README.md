@@ -3,9 +3,47 @@
 A small, private replacement controller for **Type S smart RGB fog lamps**
 (the ones that show up over Bluetooth as `TYPE_S_LED_FL_01` / `TYPE_S_LED_FL_02`).
 
-It is a single web page (`index.html`) that talks to the lamps directly over
-Bluetooth. No account, no analytics, no network calls, and no permissions
-beyond Bluetooth / Nearby devices.
+It comes in two forms that do the same thing:
+
+- **Android app** (`app/`): install the APK from the
+  [latest release](../../releases/latest). It asks only for Bluetooth
+  ("Nearby devices"; on Android 8–11, Location, which Android requires for
+  Bluetooth scanning). It has no internet permission at all.
+- **Web page** (`index.html`): works in Chrome over https, handy for testing.
+
+No account, no analytics, no network calls.
+
+## Android app
+
+### Install
+
+1. On the phone, open the repository's **Releases → latest** and download
+   `FogLampController.apk`.
+2. Open it. Android will ask you to allow installs from your browser or file
+   manager the first time; allow it, then tap **Install**.
+3. Force-stop the official Type S app so it doesn't hold the lamps' connection.
+
+### Use
+
+- The first time, tap **Find lamps**. Fog lamps are recognised by their Bluetooth
+  service ID even if they broadcast no name, and shown first with a green dot.
+  Tick **Show all nearby devices** to see everything with its signal strength
+  and MAC address if your lamps don't show up.
+- Tap **Use** on your lamp. The app remembers it and reconnects by itself
+  whenever the app is open.
+- Scanning runs at full speed only while the app is on screen and a lamp is not
+  yet connected. When you leave the app it stops scanning and disconnects:
+  nothing runs in the background.
+
+### Build
+
+Every push to `main` builds the APK with GitHub Actions (tests first) and
+publishes it as the `latest` release. Locally: `gradle :app:assembleRelease`
+with the Android SDK installed.
+
+The signing key in `signing/` is a throwaway key kept in the repo so every build
+installs over the previous one. Because the repository is public, anyone could
+sign an app with it, so only install builds from this repository's releases.
 
 > Unofficial project, not affiliated with or endorsed by Type S.
 > Use at your own risk.
