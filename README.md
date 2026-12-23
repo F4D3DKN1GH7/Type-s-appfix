@@ -124,3 +124,80 @@ same encryption.
 
 The page's packet encoder was checked byte-for-byte against the app's own
 encryption routine. It has not yet been confirmed on real hardware.
+
+## How this was built
+
+Notes from the original build session (18–20 December 2026), kept here so the
+reasoning isn't lost. Findings about the official app come from decompiling
+version 3.12.4 during that session.
+
+### Why a replacement
+
+The official app didn't communicate reliably with the lamps and asked for far
+more access than a light controller needs: phone state, microphone, camera,
+precise location, storage, an advertising ID, drawing over other apps and
+reading running tasks. It also bundles Firebase analytics and the Facebook SDK.
+Some of these serve real features (microphone for music mode, location for
+Bluetooth scanning on older Android). Music mode was left out here so that no
+microphone access is needed.
+
+### Method
+
+1. Decompiled the official APK. It is a Flutter app, but much of the device
+   logic is in Java, which decompiles cleanly. That gave the Bluetooth IDs,
+   packet layout, encryption, mode and color tables, and password handshake.
+2. Wrote the web controller first, because it could be tested on a phone
+   without installing anything.
+3. Compared its packets with output from the app's own encryption and
+   packet-building code: 7 test packets at first, then the voltage commands.
+   The same expected bytes are now in `ProtocolTest.java`.
+4. Tested reconnecting and battery protection in Chrome against a simulated lamp.
+5. Wrote the native Android app around the same protocol. The build tools
+   weren't available in the development environment, so GitHub Actions builds
+   the APK.
+
+### Timeline
+
+| Commit | Change |
+| --- | --- |
+| `537f7cb` | Web controller, moved from the repository it was first written in; the file is identical |
+| `e1d9ba0` | Automatic reconnect and battery protection |
+| `497ed17` | Wider name filter, "Show all nearby devices", service details in the log |
+| `346bba4` | Native Android app, protocol tests and the GitHub Actions build |
+
+### Findings about the official app and the lamps
+
+- **On connect** the app sends the lamp password, which is blank unless one was
+  set. A password set earlier is one possible reason for ignored commands.
+- **Scanning:** the app scans for 4 seconds in every 8 while one of its screens
+  is open, and stops in the background. Its Android Auto screen retries
+  connections every second. It does not filter lamps by signal strength.
+- **Fog light switch:** the app has no code that reacts to the car's switch, and
+  the lamps don't report it. If colors are locked while the switch is on, the
+  likely cause is the lamps' own firmware. This was not confirmed.
+- **Lights staying on:** the app has no shut-off timer or "show mode". The
+  low-voltage cut-off described above is the only automatic off.
+- **Lamp firmware** is not in the APK, so start-up delay, broadcast interval and
+  transmit power can't be read from it.
+
+### Design decisions
+
+- Bluetooth permissions only, and no internet permission.
+- Scan only while the app is on screen and a lamp is missing. No background
+  service.
+- Recognise lamps by service ID as well as name, because they may show up in a
+  scan without a name.
+- Keep `index.html` at the repository root so the GitHub Pages address keeps working.
+- Keep the official APK and decompiled code out of this repository.
+
+### Troubleshooting
+
+- Force-stop the official app and close other Bluetooth tools first. The lamps
+  are expected to stop broadcasting while something is connected to them.
+- For the web page, turn on the phone's Location and allow Chrome to use
+  Nearby devices.
+- To identify a lamp in nRF Connect, stand by the bumper, filter to strong
+  signals, and look for the service ID above. Cutting the lamps' power should
+  make the entry stop updating.
+- To skip a cached copy of the web page after an update, add `?v=2` to the
+  address and raise the number each time.
