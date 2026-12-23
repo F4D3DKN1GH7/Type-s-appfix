@@ -80,7 +80,9 @@ public final class LampManager {
 
     private static final String[] NAME_PREFIXES = {"TYPE_S", "TPS_"};
     private static final long CONNECT_TIMEOUT_MS = 15000, NOTIFY_TIMEOUT_MS = 2500, SEEN_EXPIRY_MS = 10000,
-            FIRST_RETRY_MS = 1000, MAX_RETRY_MS = 5000, DRAIN_MS = 2000, DRAIN_CHECK_MS = 50;
+            FIRST_RETRY_MS = 1000, MAX_RETRY_MS = 5000, DRAIN_MS = 2000, DRAIN_CHECK_MS = 50, AUTO_PICK_MS = 3000;
+    /** The kit has two lamps, but one hub can stand for both. */
+    private static final int AUTO_PICK_MAX = 2;
 
     private final Context ctx;
     private final Host host;
@@ -91,6 +93,8 @@ public final class LampManager {
     private final Map<String, Lamp> lamps = new LinkedHashMap<>();
 
     private boolean foreground, browsing, scanning, watchingBluetooth;
+    private boolean paused, autoPick, autoPickWaiting;
+    private final Runnable takeStrongest = this::takeStrongest;
     private long lastNotify, drainUntil;
     private final Runnable drain = this::drain;
 
@@ -114,6 +118,52 @@ public final class LampManager {
 
     public boolean isScanning() { return scanning; }
 
+    /** Looking for or connecting to a lamp the user wants. */
+    public boolean isSearching() {
+        if (!foreground || paused) return false;
+        if (autoPick) return scanning;
+        for (Lamp l : lamps.values()) {
+            if (l.state == CONNECTING || (scanning && l.state == DISCONNECTED && l.nextAttemptAt != Long.MAX_VALUE)) return true;
+        }
+        return false;
+    }
+
+    /** Connects the remembered lamps, or the first time the fog lamps heard best. */
+    public void start() {
+        paused = false;
+        for (Lamp l : lamps.values()) { l.failures = 0; l.nextAttemptAt = 0; }
+        if (lamps.isEmpty()) autoPick = true;
+        updateScan();
+        host.onLampsChanged();
+    }
+
+    /** Disconnects and stays that way until {@link #start()}, a pick, or the next time the app opens. */
+    public void stop() {
+        paused = true;
+        cancelAutoPick();
+        for (Lamp l : lamps.values()) if (l.state != DISCONNECTED) drop(l, null);
+        updateScan();
+        host.onLampsChanged();
+    }
+
+    private void cancelAutoPick() {
+        autoPick = autoPickWaiting = false;
+        main.removeCallbacks(takeStrongest);
+    }
+
+    private void takeStrongest() {
+        if (!autoPick) return;
+        List<Seen> heard = nearby(false);
+        cancelAutoPick();
+        if (heard.isEmpty()) { autoPick = true; return; }   // gone again: keep listening
+        for (Seen s : heard.subList(0, Math.min(AUTO_PICK_MAX, heard.size()))) pick(s);
+        updateScan();
+    }
+
+    public Seen seen(String address) { return seen.get(address); }
+
+    public Lamp lamp(String address) { return lamps.get(address); }
+
     public boolean anyConnected() {
         for (Lamp l : lamps.values()) if (l.state == CONNECTED) return true;
         return false;
@@ -132,6 +182,8 @@ public final class LampManager {
     }
 
     public void setForeground(boolean fg) {
+        if (fg && !foreground) paused = false;
+        if (!fg) cancelAutoPick();
         foreground = fg;
         main.removeCallbacks(drain);
         watchBluetooth(fg);
@@ -185,6 +237,8 @@ public final class LampManager {
     }
 
     public void pick(Seen s) {
+        paused = false;
+        cancelAutoPick();
         Lamp l = lamps.get(s.address);
         if (l == null) {
             l = new Lamp(s.address);
@@ -233,7 +287,8 @@ public final class LampManager {
 
     private boolean needsScan() {
         if (!foreground) return false;
-        if (browsing) return true;
+        if (browsing || autoPick) return true;
+        if (paused) return false;
         for (Lamp l : lamps.values()) if (l.state != CONNECTED) return true;
         return false;
     }
@@ -318,7 +373,11 @@ public final class LampManager {
         Lamp l = lamps.get(addr);
         if (l != null) {
             if (s.name != null) l.name = s.name;
-            if (l.state == DISCONNECTED && SystemClock.elapsedRealtime() >= l.nextAttemptAt) connect(l);
+            if (!paused && l.state == DISCONNECTED && SystemClock.elapsedRealtime() >= l.nextAttemptAt) connect(l);
+        }
+        if (autoPick && s.isLamp && !autoPickWaiting) {
+            autoPickWaiting = true;   // give the other lamp a moment to be heard too
+            main.postDelayed(takeStrongest, AUTO_PICK_MS);
         }
         long now = SystemClock.elapsedRealtime();
         if (now - lastNotify > 500) {

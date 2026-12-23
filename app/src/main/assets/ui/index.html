@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src data:">
+<title>Fog Lamps</title>
+<style>
+/* New Academy by Gustavo Paz L., CC BY-SA 4.0 */
+@font-face{font-family:'New Academy';src:url(fonts/NewAcademy.ttf);font-weight:100 900}
+@font-face{font-family:Michroma;src:url(fonts/Michroma-Regular.ttf)}
+@font-face{font-family:Gruppo;src:url(fonts/Gruppo-Regular.ttf)}
+html,body{margin:0;height:100%;overflow:hidden;overflow:clip;background:#020306}
+*{-webkit-tap-highlight-color:transparent}
+body{user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;text-transform:uppercase}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.rng{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:54px;margin:0;border-radius:0;overflow:hidden;cursor:pointer}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:54px;border-radius:0;background:#fff;border:0;border-left:5px solid #04060b;border-right:5px solid #04060b}
+.rng::-moz-range-thumb{width:12px;height:54px;border-radius:0;background:#fff;border:0;border-left:5px solid #04060b;border-right:5px solid #04060b}
+.neon{border:3px solid #dcf6ff;box-shadow:0 0 6px 2px var(--ring),0 0 18px 5px var(--ring),0 0 38px 8px color-mix(in srgb,var(--ring) 60%,transparent),inset 0 0 14px 2px var(--ring);animation:neon 2.4s ease-in-out infinite}
+@keyframes neon{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.neon{animation:none}}
+.glass{background:linear-gradient(150deg,color-mix(in srgb,var(--sky) 20%,transparent),color-mix(in srgb,var(--off) 46%,transparent) 50%,rgba(4,6,11,.5));border:1px solid color-mix(in srgb,var(--soft) 40%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+</style>
+</head>
+<body>
+<!-- The screen. {{name}} values come from values() in app.js; view.js fills them in. -->
+<template id="screen"><div style="--white:{{th.white}};--fill:{{th.fill}};--sky:{{th.sky}};--on:{{th.on}};--cyan:{{th.cyan}};--slate:{{th.slate}};--deep:{{th.deep}};--off:{{th.off}};--offInk:{{th.offInk}};--soft:{{th.soft}};--ring:{{th.ring}};--frame:color-mix(in srgb,var(--slate) 55%,#4c5266);position:relative;width:390px;height:{{H}}px;box-sizing:border-box;background:#020306;color:#f2f7ff;font-family:Gruppo,Roboto,sans-serif;font-size:18px;line-height:1.25;-webkit-text-stroke:.35px;overflow:hidden;overflow:clip">
+
+<sc-if value="{{bg0}}">
+<svg width="390" height="{{H}}" viewBox="95 -72 200 433" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;filter:blur(7px)">
+<defs><linearGradient id="hoodB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky)"></stop><stop offset="1" stop-color="var(--deep)"></stop></linearGradient>
+<linearGradient id="glassB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--cyan)"></stop><stop offset="1" stop-color="var(--off)"></stop></linearGradient>
+</defs>
+<ellipse cx="195" cy="219" rx="146" ry="7" fill="#08090b"></ellipse>
+<path d="M74 172h42v40q0 7-7 7H81q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M74 172h42v40q0 7-7 7H81q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M128 112 143 79Q146 73 154 72Q195 69 236 72Q244 73 247 79L262 112Z" fill="var(--slate)"></path>
+<path d="M160 70H166M177 69H183M192 69H198M207 69H213M224 70H230" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path>
+<path d="M137 110 150 83Q152 79 158 78Q195 75 232 78Q238 79 240 83L253 110Z" fill="url(#glassB)"></path>
+<path d="M162 79 150 110H170L182 77Z" fill="#fff" opacity=".07"></path>
+<path d="M94 84H108Q113 84 113 89V109H100Q94 109 94 103ZM112 98H128V104H112Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M94 84H108Q113 84 113 89V109H100Q94 109 94 103ZM112 98H128V104H112Z" fill="var(--slate)"></path></g>
+<path d="M78 134Q80 110 104 108Q150 105 160 102H230Q240 105 286 108Q310 110 312 134V150H78Z" fill="url(#hoodB)"></path>
+<path d="M158 104 148 124M232 104 242 124" fill="none" stroke="var(--off)" stroke-width="2"></path>
+<path d="M74 126Q74 120 82 120H308Q316 120 316 126V178H74Z" fill="var(--deep)"></path>
+<path d="M122 118H268Q274 118 274 124V164Q274 170 268 170H122Q116 170 116 164V124Q116 118 122 118Z" fill="var(--sky)"></path>
+<path d="M124 124H266V164H124Z" fill="#0d0e11"></path>
+<path d="M124 134H266M124 154H266" fill="none" stroke="var(--sky)" stroke-width="3"></path>
+<path d="M118 144H272" fill="none" stroke="var(--sky)" stroke-width="9"></path>
+<path d="M80 126H112V160H80Z" fill="#121317"></path><path d="M84 131H108M84 131V155H108" fill="none" stroke="#ffffff" stroke-width="3"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M80 126H112V160H80Z" fill="#121317"></path><path d="M84 131H108M84 131V155H108" fill="none" stroke="#ffffff" stroke-width="3"></path></g>
+<path d="M70 172H320V194Q320 204 310 204H80Q70 204 70 194Z" fill="var(--sky)"></path>
+<path d="M136 178H254V196H136Z" fill="#121317"></path>
+<path d="M172 182H218V192H172Z" fill="var(--sky)"></path>
+<path d="M122 196h8v12h-8Z" fill="var(--sky)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M122 196h8v12h-8Z" fill="var(--sky)"></path></g>
+<path d="M110 204H280L270 212H120Z" fill="#121317"></path>
+</svg>
+</sc-if>
+<sc-if value="{{bg1}}">
+<svg width="390" height="{{H}}" viewBox="95 -72 200 433" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;filter:blur(7px)">
+<defs><linearGradient id="hoodB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky)"></stop><stop offset="1" stop-color="var(--deep)"></stop></linearGradient>
+<linearGradient id="glassB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--cyan)"></stop><stop offset="1" stop-color="var(--off)"></stop></linearGradient>
+</defs>
+<ellipse cx="195" cy="219" rx="138" ry="7" fill="#08090b"></ellipse>
+<path d="M82 178h38v34q0 7-7 7H89q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M82 178h38v34q0 7-7 7H89q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M124 73V69H134" fill="none" stroke="var(--sky)" stroke-width="4"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M124 73V69H134" fill="none" stroke="var(--sky)" stroke-width="4"></path></g>
+<path d="M104 122 117 82Q120 74 130 73Q195 70 260 73Q270 74 273 82L286 122Z" fill="var(--slate)"></path>
+<path d="M115 118 126 86Q128 80 135 79Q195 76 255 79Q262 80 264 86L275 118Z" fill="url(#glassB)"></path>
+<path d="M140 80 127 118H150L163 79Z" fill="#fff" opacity=".07"></path>
+<path d="M86 104Q86 98 93 98H104L110 116H92Q86 116 86 110Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 104Q86 98 93 98H104L110 116H92Q86 116 86 110Z" fill="var(--slate)"></path></g>
+<path d="M84 146Q86 122 106 119Q195 113 284 119Q304 122 306 146V152H84Z" fill="url(#hoodB)"></path>
+<path d="M138 118 130 138M252 118 260 138" fill="none" stroke="var(--off)" stroke-width="2"></path>
+<path d="M80 148Q80 138 90 138H300Q310 138 310 148V196Q310 206 300 206H90Q80 206 80 196Z" fill="var(--deep)"></path>
+<path d="M128 142H262V164Q262 168 256 168H134Q128 168 128 164Z" fill="#0d0e11"></path>
+<path d="M138 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M150 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M162 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M174 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M186 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M138 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M150 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M162 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M174 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M186 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path></g>
+<path d="M86 142H122V160H96Q86 160 86 152Z" fill="#121317"></path><path d="M92 151H116" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 142H122V160H96Q86 160 86 152Z" fill="#121317"></path><path d="M92 151H116" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"></path></g>
+<path d="M80 174H310V196Q310 208 298 208H92Q80 208 80 196Z" fill="#121317"></path>
+<path d="M140 180H250V194H140Z" fill="#0a0b0d"></path>
+<path d="M146 198H244L238 208H152Z" fill="var(--sky)"></path>
+</svg>
+</sc-if>
+<sc-if value="{{bg2}}">
+<svg width="390" height="{{H}}" viewBox="95 -72 200 433" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;filter:blur(7px)">
+<defs><linearGradient id="hoodB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky)"></stop><stop offset="1" stop-color="var(--deep)"></stop></linearGradient>
+<linearGradient id="glassB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--cyan)"></stop><stop offset="1" stop-color="var(--off)"></stop></linearGradient>
+</defs>
+<ellipse cx="195" cy="219" rx="158" ry="7" fill="#08090b"></ellipse>
+<path d="M50 176h42v36q0 7-7 7H57q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M50 176h42v36q0 7-7 7H57q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M78 126H312V133H78Z" fill="var(--slate)"></path>
+<path d="M74 122H80V142H74ZM126 132H134V152H126Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M74 122H80V142H74ZM126 132H134V152H126Z" fill="var(--slate)"></path></g>
+<path d="M112 162Q138 120 164 117Q195 114 226 117Q252 120 278 162Z" fill="var(--slate)"></path>
+<path d="M124 160Q146 126 168 123Q195 120 222 123Q244 126 266 160Z" fill="url(#glassB)"></path>
+<path d="M160 126 138 160H156L176 123Z" fill="#fff" opacity=".07"></path>
+<path d="M88 144Q88 139 95 139H110L118 150H96Q88 150 88 144Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M88 144Q88 139 95 139H110L118 150H96Q88 150 88 144Z" fill="var(--slate)"></path></g>
+<path d="M46 186Q48 156 78 151Q104 148 122 157Q195 151 268 157Q286 148 312 151Q342 156 344 186Z" fill="url(#hoodB)"></path>
+<path d="M150 158 176 182M240 158 214 182" fill="none" stroke="var(--off)" stroke-width="2"></path>
+<path d="M44 180Q70 172 110 180Q195 188 280 180Q320 172 346 180V198Q346 208 334 208H56Q44 208 44 198Z" fill="var(--deep)"></path>
+<path d="M58 163Q84 161 112 176Q84 180 60 173Z" fill="#121317"></path><path d="M64 167Q86 167 104 175" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M58 163Q84 161 112 176Q84 180 60 173Z" fill="#121317"></path><path d="M64 167Q86 167 104 175" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path></g>
+<path d="M142 190H248L262 206H128Z" fill="#0d0e11"></path>
+<path d="M138 196H252M134 201H256" fill="none" stroke="var(--sky)" stroke-width="1.5"></path>
+<path d="M56 184 118 188 124 206H66Q56 206 56 198Z" fill="#121317"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M56 184 118 188 124 206H66Q56 206 56 198Z" fill="#121317"></path></g>
+<path d="M40 207H350V212H40Z" fill="var(--sky)"></path>
+</svg>
+</sc-if>
+<sc-if value="{{bg3}}">
+<svg width="390" height="{{H}}" viewBox="95 -72 200 433" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;filter:blur(7px)">
+<defs><linearGradient id="hoodB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky)"></stop><stop offset="1" stop-color="var(--deep)"></stop></linearGradient>
+<linearGradient id="glassB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--cyan)"></stop><stop offset="1" stop-color="var(--off)"></stop></linearGradient>
+</defs>
+<ellipse cx="195" cy="219" rx="134" ry="7" fill="#08090b"></ellipse>
+<path d="M86 184h32v28q0 7-7 7H93q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 184h32v28q0 7-7 7H93q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M94 148Q100 104 126 80Q134 73 146 72Q195 69 244 72Q256 73 264 80Q290 104 296 148Z" fill="var(--slate)"></path>
+<path d="M110 138Q114 108 134 85Q139 80 148 79Q195 76 242 79Q251 80 256 85Q276 108 280 138Q195 130 110 138Z" fill="url(#glassB)"></path>
+<path d="M154 80Q132 104 128 136L152 134Q156 104 178 78Z" fill="#fff" opacity=".07"></path>
+<path d="M152 132 194 126M238 132 198 128" fill="none" stroke="#0d0e11" stroke-width="2.5"></path>
+<path d="M78 122Q78 115 86 115H98L104 132H86Q78 132 78 126Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M78 122Q78 115 86 115H98L104 132H86Q78 132 78 126Z" fill="var(--slate)"></path></g>
+<path d="M88 166Q90 142 112 138Q195 129 278 138Q300 142 302 166Z" fill="url(#hoodB)"></path>
+<path d="M150 135Q138 146 136 158M240 135Q252 146 254 158" fill="none" stroke="var(--off)" stroke-width="2"></path>
+<path d="M84 172Q84 156 96 154Q195 164 294 154Q306 156 306 172V194Q306 208 292 208H98Q84 208 84 194Z" fill="var(--deep)"></path>
+<path d="M90 142Q100 146 134 160L132 169Q104 168 88 160Z" fill="#121317"></path><path d="M94 150Q108 156 126 163" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M90 142Q100 146 134 160L132 169Q104 168 88 160Z" fill="#121317"></path><path d="M94 150Q108 156 126 163" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"></path></g>
+<path d="M138 162Q195 168 252 162L248 172Q195 178 142 172Z" fill="#0d0e11"></path>
+<path d="M136 166Q195 173 254 166" fill="none" stroke="#ffffff" stroke-width="2"></path>
+<path d="M132 182H258L250 200H140Z" fill="#0d0e11"></path>
+<path d="M137 188H253M139 194H251" fill="none" stroke="var(--sky)" stroke-width="2"></path>
+</svg>
+</sc-if>
+<sc-if value="{{bgPhoto}}">
+<img src="{{bgSrc}}" alt="" style="position:absolute;left:-30px;top:-30px;width:450px;height:{{bgH}};max-width:none;object-fit:cover;filter:blur(9px) brightness(.75)">
+</sc-if>
+<div style="position:absolute;inset:0;background:linear-gradient(rgba(2,3,6,.3),rgba(2,3,6,.42) 50%,rgba(2,3,6,.6))"></div>
+<svg width="390" height="{{H}}" viewBox="0 0 390 {{H}}" aria-hidden="true" style="position:absolute;inset:0">
+<defs>
+<radialGradient id="bgL"><stop offset="0" stop-color="{{cL}}" stop-opacity=".5"></stop><stop offset="1" stop-color="{{cL}}" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="bgR"><stop offset="0" stop-color="{{cR}}" stop-opacity=".5"></stop><stop offset="1" stop-color="{{cR}}" stop-opacity="0"></stop></radialGradient>
+</defs>
+<g opacity="{{glow}}"><ellipse cx="105" cy="170" rx="190" ry="200" fill="url(#bgL)"></ellipse><ellipse cx="305" cy="170" rx="190" ry="200" fill="url(#bgR)"></ellipse></g>
+<path d="{{framePath}}" style="fill:var(--frame)"></path>
+<path d="M266 10H300V22H266Z" style="fill:var(--cyan)"></path><path d="M304 10H352V22H304Z" style="fill:var(--sky)"></path><path d="M356 10H376Q382 10 382 16T376 22H356Z" style="fill:var(--deep)"></path>
+<path d="{{frameCuts}}" stroke="#04060b" stroke-width="4"></path>
+</svg>
+
+<div style="position:absolute;left:32px;top:28px;right:8px;display:flex;flex-direction:column">
+<h1 style="margin:0;height:26px;display:flex;align-items:center;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:{{titleSize}};letter-spacing:.08em;text-transform:uppercase;white-space:nowrap">{{look}}</h1>
+<span style="color:var(--soft)">{{status}}</span>
+</div>
+
+<div style="position:absolute;left:32px;top:78px;right:8px;height:{{panelH}};display:flex;flex-direction:column;gap:6px">
+<sc-if value="{{car0}}">
+<svg width="350" height="108" viewBox="0 66 390 160" role="img" aria-label="{{heroLabel}}" style="flex:none">
+<defs>
+<radialGradient id="fog"><stop offset="0" stop-color="{{cL}}" stop-opacity=".85"></stop><stop offset=".45" stop-color="{{cL}}" stop-opacity=".3"></stop><stop offset="1" stop-color="{{cL}}" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="fogR"><stop offset="0" stop-color="{{cR}}" stop-opacity=".85"></stop><stop offset=".45" stop-color="{{cR}}" stop-opacity=".3"></stop><stop offset="1" stop-color="{{cR}}" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e59"></stop><stop offset="1" stop-color="#2a2d34"></stop></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343944"></stop><stop offset="1" stop-color="#16181d"></stop></linearGradient>
+</defs>
+<ellipse cx="195" cy="219" rx="146" ry="7" fill="#08090b"></ellipse>
+<path d="M74 172h42v40q0 7-7 7H81q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M74 172h42v40q0 7-7 7H81q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M128 112 143 79Q146 73 154 72Q195 69 236 72Q244 73 247 79L262 112Z" fill="#363a43"></path>
+<path d="M160 70H166M177 69H183M192 69H198M207 69H213M224 70H230" fill="none" stroke="#d9dce4" stroke-width="3" stroke-linecap="round"></path>
+<path d="M137 110 150 83Q152 79 158 78Q195 75 232 78Q238 79 240 83L253 110Z" fill="url(#glass)"></path>
+<path d="M162 79 150 110H170L182 77Z" fill="#fff" opacity=".07"></path>
+<path d="M94 84H108Q113 84 113 89V109H100Q94 109 94 103ZM112 98H128V104H112Z" fill="#363a43"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M94 84H108Q113 84 113 89V109H100Q94 109 94 103ZM112 98H128V104H112Z" fill="#363a43"></path></g>
+<path d="M78 134Q80 110 104 108Q150 105 160 102H230Q240 105 286 108Q310 110 312 134V150H78Z" fill="url(#hood)"></path>
+<path d="M158 104 148 124M232 104 242 124" fill="none" stroke="#1c1e23" stroke-width="2"></path>
+<path d="M74 126Q74 120 82 120H308Q316 120 316 126V178H74Z" fill="#2b2e36"></path>
+<path d="M122 118H268Q274 118 274 124V164Q274 170 268 170H122Q116 170 116 164V124Q116 118 122 118Z" fill="#3b3f49"></path>
+<path d="M124 124H266V164H124Z" fill="#0d0e11"></path>
+<path d="M124 134H266M124 154H266" fill="none" stroke="#3b3f49" stroke-width="3"></path>
+<path d="M118 144H272" fill="none" stroke="#4a4e59" stroke-width="9"></path>
+<path d="M80 126H112V160H80Z" fill="#121317"></path><path d="M84 131H108M84 131V155H108" fill="none" stroke="#d9dce4" stroke-width="3"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M80 126H112V160H80Z" fill="#121317"></path><path d="M84 131H108M84 131V155H108" fill="none" stroke="#d9dce4" stroke-width="3"></path></g>
+<path d="M70 172H320V194Q320 204 310 204H80Q70 204 70 194Z" fill="#4a4e59"></path>
+<path d="M136 178H254V196H136Z" fill="#121317"></path>
+<path d="M172 182H218V192H172Z" fill="#33363e"></path>
+<path d="M122 196h8v12h-8Z" fill="#33363e"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M122 196h8v12h-8Z" fill="#33363e"></path></g>
+<path d="M110 204H280L270 212H120Z" fill="#121317"></path>
+<circle cx="100" cy="188" r="14" fill="#0b0c0e"></circle><circle cx="290" cy="188" r="14" fill="#0b0c0e"></circle><circle cx="100" cy="188" r="10" fill="#33363e"></circle><circle cx="290" cy="188" r="10" fill="#33363e"></circle>
+<g opacity="{{glow}}"><circle cx="100" cy="188" r="62" fill="url(#fog)"></circle><circle cx="290" cy="188" r="62" fill="url(#fogR)"></circle><circle cx="100" cy="188" r="10" fill="{{cL}}"></circle><circle cx="290" cy="188" r="10" fill="{{cR}}"></circle><circle cx="100" cy="188" r="4.5" fill="#fff"></circle><circle cx="290" cy="188" r="4.5" fill="#fff"></circle></g>
+</svg>
+</sc-if>
+<sc-if value="{{car1}}">
+<svg width="350" height="108" viewBox="0 66 390 160" role="img" aria-label="{{heroLabel}}" style="flex:none">
+<defs>
+<radialGradient id="fog"><stop offset="0" stop-color="{{cL}}" stop-opacity=".85"></stop><stop offset=".45" stop-color="{{cL}}" stop-opacity=".3"></stop><stop offset="1" stop-color="{{cL}}" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="fogR"><stop offset="0" stop-color="{{cR}}" stop-opacity=".85"></stop><stop offset=".45" stop-color="{{cR}}" stop-opacity=".3"></stop><stop offset="1" stop-color="{{cR}}" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e59"></stop><stop offset="1" stop-color="#2a2d34"></stop></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343944"></stop><stop offset="1" stop-color="#16181d"></stop></linearGradient>
+</defs>
+<ellipse cx="195" cy="219" rx="138" ry="7" fill="#08090b"></ellipse>
+<path d="M82 178h38v34q0 7-7 7H89q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M82 178h38v34q0 7-7 7H89q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M124 73V69H134" fill="none" stroke="#4a4e59" stroke-width="4"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M124 73V69H134" fill="none" stroke="#4a4e59" stroke-width="4"></path></g>
+<path d="M104 122 117 82Q120 74 130 73Q195 70 260 73Q270 74 273 82L286 122Z" fill="#363a43"></path>
+<path d="M115 118 126 86Q128 80 135 79Q195 76 255 79Q262 80 264 86L275 118Z" fill="url(#glass)"></path>
+<path d="M140 80 127 118H150L163 79Z" fill="#fff" opacity=".07"></path>
+<path d="M86 104Q86 98 93 98H104L110 116H92Q86 116 86 110Z" fill="#363a43"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 104Q86 98 93 98H104L110 116H92Q86 116 86 110Z" fill="#363a43"></path></g>
+<path d="M84 146Q86 122 106 119Q195 113 284 119Q304 122 306 146V152H84Z" fill="url(#hood)"></path>
+<path d="M138 118 130 138M252 118 260 138" fill="none" stroke="#1c1e23" stroke-width="2"></path>
+<path d="M80 148Q80 138 90 138H300Q310 138 310 148V196Q310 206 300 206H90Q80 206 80 196Z" fill="#2b2e36"></path>
+<path d="M128 142H262V164Q262 168 256 168H134Q128 168 128 164Z" fill="#0d0e11"></path>
+<path d="M138 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path><path d="M150 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path><path d="M162 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path><path d="M174 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path><path d="M186 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M138 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path><path d="M150 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path><path d="M162 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path><path d="M174 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path><path d="M186 145V164" fill="none" stroke="#3b3f49" stroke-width="4"></path></g>
+<path d="M86 142H122V160H96Q86 160 86 152Z" fill="#121317"></path><path d="M92 151H116" fill="none" stroke="#d9dce4" stroke-width="5" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 142H122V160H96Q86 160 86 152Z" fill="#121317"></path><path d="M92 151H116" fill="none" stroke="#d9dce4" stroke-width="5" stroke-linecap="round"></path></g>
+<path d="M80 174H310V196Q310 208 298 208H92Q80 208 80 196Z" fill="#121317"></path>
+<path d="M140 180H250V194H140Z" fill="#0a0b0d"></path>
+<path d="M146 198H244L238 208H152Z" fill="#4a4e59"></path>
+<circle cx="102" cy="187" r="14" fill="#0b0c0e"></circle><circle cx="288" cy="187" r="14" fill="#0b0c0e"></circle><circle cx="102" cy="187" r="10" fill="#33363e"></circle><circle cx="288" cy="187" r="10" fill="#33363e"></circle>
+<g opacity="{{glow}}"><circle cx="102" cy="187" r="62" fill="url(#fog)"></circle><circle cx="288" cy="187" r="62" fill="url(#fogR)"></circle><circle cx="102" cy="187" r="10" fill="{{cL}}"></circle><circle cx="288" cy="187" r="10" fill="{{cR}}"></circle><circle cx="102" cy="187" r="4.5" fill="#fff"></circle><circle cx="288" cy="187" r="4.5" fill="#fff"></circle></g>
+</svg>
+</sc-if>
+<sc-if value="{{car2}}">
+<svg width="350" height="108" viewBox="0 66 390 160" role="img" aria-label="{{heroLabel}}" style="flex:none">
+<defs>
+<radialGradient id="fog"><stop offset="0" stop-color="{{cL}}" stop-opacity=".85"></stop><stop offset=".45" stop-color="{{cL}}" stop-opacity=".3"></stop><stop offset="1" stop-color="{{cL}}" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="fogR"><stop offset="0" stop-color="{{cR}}" stop-opacity=".85"></stop><stop offset=".45" stop-color="{{cR}}" stop-opacity=".3"></stop><stop offset="1" stop-color="{{cR}}" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e59"></stop><stop offset="1" stop-color="#2a2d34"></stop></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343944"></stop><stop offset="1" stop-color="#16181d"></stop></linearGradient>
+</defs>
+<ellipse cx="195" cy="219" rx="158" ry="7" fill="#08090b"></ellipse>
+<path d="M50 176h42v36q0 7-7 7H57q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M50 176h42v36q0 7-7 7H57q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M78 126H312V133H78Z" fill="#363a43"></path>
+<path d="M74 122H80V142H74ZM126 132H134V152H126Z" fill="#363a43"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M74 122H80V142H74ZM126 132H134V152H126Z" fill="#363a43"></path></g>
+<path d="M112 162Q138 120 164 117Q195 114 226 117Q252 120 278 162Z" fill="#363a43"></path>
+<path d="M124 160Q146 126 168 123Q195 120 222 123Q244 126 266 160Z" fill="url(#glass)"></path>
+<path d="M160 126 138 160H156L176 123Z" fill="#fff" opacity=".07"></path>
+<path d="M88 144Q88 139 95 139H110L118 150H96Q88 150 88 144Z" fill="#363a43"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M88 144Q88 139 95 139H110L118 150H96Q88 150 88 144Z" fill="#363a43"></path></g>
+<path d="M46 186Q48 156 78 151Q104 148 122 157Q195 151 268 157Q286 148 312 151Q342 156 344 186Z" fill="url(#hood)"></path>
+<path d="M150 158 176 182M240 158 214 182" fill="none" stroke="#1c1e23" stroke-width="2"></path>
+<path d="M44 180Q70 172 110 180Q195 188 280 180Q320 172 346 180V198Q346 208 334 208H56Q44 208 44 198Z" fill="#2b2e36"></path>
+<path d="M58 163Q84 161 112 176Q84 180 60 173Z" fill="#121317"></path><path d="M64 167Q86 167 104 175" fill="none" stroke="#d9dce4" stroke-width="3" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M58 163Q84 161 112 176Q84 180 60 173Z" fill="#121317"></path><path d="M64 167Q86 167 104 175" fill="none" stroke="#d9dce4" stroke-width="3" stroke-linecap="round"></path></g>
+<path d="M142 190H248L262 206H128Z" fill="#0d0e11"></path>
+<path d="M138 196H252M134 201H256" fill="none" stroke="#3b3f49" stroke-width="1.5"></path>
+<path d="M56 184 118 188 124 206H66Q56 206 56 198Z" fill="#121317"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M56 184 118 188 124 206H66Q56 206 56 198Z" fill="#121317"></path></g>
+<path d="M40 207H350V212H40Z" fill="#4a4e59"></path>
+<circle cx="92" cy="196" r="13" fill="#0b0c0e"></circle><circle cx="298" cy="196" r="13" fill="#0b0c0e"></circle><circle cx="92" cy="196" r="9" fill="#33363e"></circle><circle cx="298" cy="196" r="9" fill="#33363e"></circle>
+<g opacity="{{glow}}"><circle cx="92" cy="196" r="62" fill="url(#fog)"></circle><circle cx="298" cy="196" r="62" fill="url(#fogR)"></circle><circle cx="92" cy="196" r="9" fill="{{cL}}"></circle><circle cx="298" cy="196" r="9" fill="{{cR}}"></circle><circle cx="92" cy="196" r="4.05" fill="#fff"></circle><circle cx="298" cy="196" r="4.05" fill="#fff"></circle></g>
+</svg>
+</sc-if>
+<sc-if value="{{car3}}">
+<svg width="350" height="108" viewBox="0 66 390 160" role="img" aria-label="{{heroLabel}}" style="flex:none">
+<defs>
+<radialGradient id="fog"><stop offset="0" stop-color="{{cL}}" stop-opacity=".85"></stop><stop offset=".45" stop-color="{{cL}}" stop-opacity=".3"></stop><stop offset="1" stop-color="{{cL}}" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="fogR"><stop offset="0" stop-color="{{cR}}" stop-opacity=".85"></stop><stop offset=".45" stop-color="{{cR}}" stop-opacity=".3"></stop><stop offset="1" stop-color="{{cR}}" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e59"></stop><stop offset="1" stop-color="#2a2d34"></stop></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343944"></stop><stop offset="1" stop-color="#16181d"></stop></linearGradient>
+</defs>
+<ellipse cx="195" cy="219" rx="134" ry="7" fill="#08090b"></ellipse>
+<path d="M86 184h32v28q0 7-7 7H93q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 184h32v28q0 7-7 7H93q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M94 148Q100 104 126 80Q134 73 146 72Q195 69 244 72Q256 73 264 80Q290 104 296 148Z" fill="#363a43"></path>
+<path d="M110 138Q114 108 134 85Q139 80 148 79Q195 76 242 79Q251 80 256 85Q276 108 280 138Q195 130 110 138Z" fill="url(#glass)"></path>
+<path d="M154 80Q132 104 128 136L152 134Q156 104 178 78Z" fill="#fff" opacity=".07"></path>
+<path d="M152 132 194 126M238 132 198 128" fill="none" stroke="#0d0e11" stroke-width="2.5"></path>
+<path d="M78 122Q78 115 86 115H98L104 132H86Q78 132 78 126Z" fill="#363a43"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M78 122Q78 115 86 115H98L104 132H86Q78 132 78 126Z" fill="#363a43"></path></g>
+<path d="M88 166Q90 142 112 138Q195 129 278 138Q300 142 302 166Z" fill="url(#hood)"></path>
+<path d="M150 135Q138 146 136 158M240 135Q252 146 254 158" fill="none" stroke="#1c1e23" stroke-width="2"></path>
+<path d="M84 172Q84 156 96 154Q195 164 294 154Q306 156 306 172V194Q306 208 292 208H98Q84 208 84 194Z" fill="#2b2e36"></path>
+<path d="M90 142Q100 146 134 160L132 169Q104 168 88 160Z" fill="#121317"></path><path d="M94 150Q108 156 126 163" fill="none" stroke="#d9dce4" stroke-width="4" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M90 142Q100 146 134 160L132 169Q104 168 88 160Z" fill="#121317"></path><path d="M94 150Q108 156 126 163" fill="none" stroke="#d9dce4" stroke-width="4" stroke-linecap="round"></path></g>
+<path d="M138 162Q195 168 252 162L248 172Q195 178 142 172Z" fill="#0d0e11"></path>
+<path d="M136 166Q195 173 254 166" fill="none" stroke="#d9dce4" stroke-width="2"></path>
+<path d="M132 182H258L250 200H140Z" fill="#0d0e11"></path>
+<path d="M137 188H253M139 194H251" fill="none" stroke="#3b3f49" stroke-width="2"></path>
+<circle cx="106" cy="187" r="13" fill="#0b0c0e"></circle><circle cx="284" cy="187" r="13" fill="#0b0c0e"></circle><circle cx="106" cy="187" r="9" fill="#33363e"></circle><circle cx="284" cy="187" r="9" fill="#33363e"></circle>
+<g opacity="{{glow}}"><circle cx="106" cy="187" r="62" fill="url(#fog)"></circle><circle cx="284" cy="187" r="62" fill="url(#fogR)"></circle><circle cx="106" cy="187" r="9" fill="{{cL}}"></circle><circle cx="284" cy="187" r="9" fill="{{cR}}"></circle><circle cx="106" cy="187" r="4.05" fill="#fff"></circle><circle cx="284" cy="187" r="4.05" fill="#fff"></circle></g>
+</svg>
+</sc-if>
+<sc-if value="{{hasPhoto}}">
+<div onPointerDown="{{panDown}}" onPointerMove="{{panMove}}" style="position:relative;flex:none;height:108px;border-radius:14px;overflow:hidden;background:#04060b;touch-action:none">
+<img src="{{photo}}" alt="Your vehicle" draggable="false" style="position:absolute;left:{{imgX}};top:{{imgY}};width:{{imgW}};height:{{imgH}};max-width:none;filter:brightness(.78)">
+<sc-for list="{{spots}}" as="q">
+<span style="position:absolute;left:{{q.x}};top:{{q.y}};width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:{{glow}};background:{{q.bg}}"></span>
+</sc-for>
+<sc-if value="{{placing}}">
+<sc-for list="{{spots}}" as="q">
+<button aria-label="{{q.label}}" onPointerDown="{{q.down}}" onPointerMove="{{q.move}}" onKeyDown="{{q.key}}" style="position:absolute;left:{{q.x}};top:{{q.y}};width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:3px solid #fff;border-radius:50%;background:none;box-shadow:0 0 0 2px #04060b,inset 0 0 0 2px #04060b;touch-action:none"></button>
+</sc-for>
+</sc-if>
+</div>
+</sc-if>
+<div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:0 -8px;padding:0 8px;display:flex;flex-direction:column;gap:6px">
+<sc-if value="{{isColor}}">
+<div class="glass" style="flex:none;padding:6px;border-radius:16px;height:{{wheelH}};overflow:hidden">
+<button aria-label="{{wheelLabel}}" onPointerDown="{{wheelDown}}" onPointerMove="{{wheelMove}}" onKeyDown="{{wheelKey}}" style="display:block;margin:0 auto;transform-origin:50% 0;transform:scale({{wheelK}});position:relative;width:268px;height:268px;padding:0;border:0;border-radius:50%;background:#0b1018;touch-action:none">
+<sc-for list="{{rings}}" as="r"><span style="position:absolute;inset:{{r.inset}};border-radius:50%;border:2px solid #0b1018;background:{{r.bg}}"></span></sc-for>
+<span style="position:absolute;inset:104px;border-radius:50%;border:3px solid #0b1018;background:#fff"></span>
+<sc-if value="{{wedgeOn}}"><svg width="268" height="268" viewBox="0 0 268 268" aria-hidden="true" style="position:absolute;inset:0;overflow:visible;pointer-events:none"><circle cx="134" cy="134" r="134" fill="#04060b" opacity=".15"></circle><g fill="{{color}}" stroke="{{color}}" stroke-linejoin="round"><path d="{{wedge}}" stroke-width="16" style="filter:blur(10px)"></path><path d="{{wedge}}" stroke-width="5" style="filter:blur(4px)"></path><path d="{{wedge}}" stroke="none"></path></g><path d="{{wedge}}" fill="#fff" opacity=".35" style="filter:blur(5px)"></path></svg></sc-if>
+<span style="position:absolute;left:{{dotX}};top:{{dotY}};width:26px;height:26px;margin:-17px 0 0 -17px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px #0b1018;background:{{color}}"></span>
+</button>
+</div>
+</sc-if>
+<sc-if value="{{isFx}}">
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap">Mode</h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span></div>
+<div style="flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
+<sc-for list="{{modes}}" as="m">
+<button aria-pressed="{{m.sel}}" onClick="{{m.pick}}" style="height:{{tileH}};padding:0 0 7px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;border-radius:{{m.shape}};position:relative;z-index:{{m.z}};box-shadow:{{m.neon}};overflow:hidden;background:{{m.bg}};color:{{m.ink}};display:flex;flex-direction:column;gap:7px">
+<span style="width:100%;flex:1;border-bottom:4px solid #04060b;background:{{m.strip}}"></span><span style="padding-right:10px;align-self:flex-end;line-height:1">{{m.name}}</span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{hasSub}}">
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap">{{modeName}} pattern</h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span><span style="font-size:16px;color:var(--soft)">Sample colors</span></div>
+<div class="glass" style="flex:none;padding:8px;border-radius:14px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px">
+<sc-for list="{{subs}}" as="s">
+<button aria-label="{{s.label}}" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="height:44px;padding:0;border:2px solid #0b1018;border-radius:6px;box-shadow:{{s.ring}};background:{{s.bg}}"></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{hasSpeed}}">
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap"><label for="speed">Speed</label></h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span><span style="font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:17px;color:#fff">{{speed}}</span></div>
+<div style="flex:none;display:flex;gap:4px;height:54px">
+<button aria-label="Speed down" onClick="{{speedDn}}" style="flex:0 0 62px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:0;border-radius:27px 0 0 27px;background:var(--slate);color:#04060b;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M4 12h16"></path></svg></button>
+<input id="speed" class="rng" type="range" min="0" max="100" value="{{speed}}" onChange="{{setSpeed}}" style="background:{{speedBg}}">
+<button aria-label="Speed up" onClick="{{speedUp}}" style="flex:0 0 62px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:0;border-radius:0 27px 27px 0;background:var(--on);color:#04060b;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button>
+</div>
+</sc-if>
+</sc-if>
+<sc-if value="{{showBright}}">
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap"><label for="bright">Brightness</label></h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span><span style="font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:17px;color:#fff">{{bright}}%</span></div>
+<div style="flex:none;display:flex;gap:4px;height:54px">
+<button aria-label="Brightness down" onClick="{{brightDn}}" style="flex:0 0 62px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:0;border-radius:27px 0 0 27px;background:var(--slate);color:#04060b;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M4 12h16"></path></svg></button>
+<input id="bright" class="rng" type="range" min="1" max="100" value="{{bright}}" onChange="{{setBright}}" style="background:{{brightBg}};position:relative;z-index:1;box-shadow:{{brightNeon}}">
+<button aria-label="Brightness up" onClick="{{brightUp}}" style="flex:0 0 62px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:0;border-radius:0 27px 27px 0;background:var(--on);color:#04060b;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button>
+</div>
+</sc-if>
+<sc-if value="{{isColor}}">
+<div style="flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:46px;gap:4px 10px">
+<sc-for list="{{quick}}" as="p">
+<button onClick="{{p.use}}" style="border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:0 10px 0 0;font-size:13px;border-radius:{{p.shape}};overflow:hidden;background:{{p.bg}};color:{{p.ink}};display:flex;align-items:stretch;gap:6px;white-space:nowrap"><span style="width:34px;flex:none;border-right:4px solid #04060b;background:{{p.strip}}"></span><span style="flex:1;align-self:center;text-align:right">{{p.name}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isSaved}}">
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap">Saved</h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span><span style="font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:17px;color:#fff">{{savedCount}} of 10</span></div>
+<sc-for list="{{saved}}" as="p">
+<div style="flex:none;display:flex;gap:4px;height:68px">
+<sc-if value="{{viewing}}">
+<button class="{{p.cls}}" onClick="{{p.use}}" style="flex:1;min-width:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;padding:0;border-width:{{p.bw}};border-radius:34px 8px 8px 34px;overflow:hidden;background:{{p.bg}};color:{{p.ink}};display:flex;align-items:stretch;gap:14px;text-align:left">
+<span style="width:78px;flex:none;border-right:4px solid #04060b;background:{{p.strip}}"></span>
+<span style="align-self:center;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:17px;letter-spacing:.04em">{{p.name}}</span><span style="font-family:Gruppo,Roboto,sans-serif;font-size:17px;text-transform:none;color:{{p.soft}}">{{p.detail}}</span></span>
+</button>
+</sc-if>
+<sc-if value="{{editing}}">
+<input aria-label="Name" value="{{p.name}}" onChange="{{p.rename}}" maxlength="16" style="flex:1;min-width:0;box-sizing:border-box;padding:0 24px;border:2px solid var(--slate);border-radius:34px 8px 8px 34px;background:#070b14;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:17px">
+<button aria-label="{{p.removeLabel}}" onClick="{{p.remove}}" style="flex:0 0 68px;border:0;border-radius:8px;background:var(--sky);color:#04060b;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</sc-if>
+</div>
+</sc-for>
+<div style="flex:none;display:flex;gap:4px;margin-top:auto">
+<button onClick="{{toggleEdit}}" style="flex:0 0 112px;height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;border-radius:27px 0 0 27px;background:var(--off);color:var(--offInk)">{{editText}}</button>
+<button disabled="{{full}}" onClick="{{save}}" style="flex:1;height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;padding-right:20px;border-radius:0 27px 27px 0;background:var(--on);color:#04060b">Save this look</button>
+</div>
+</sc-if>
+<sc-if value="{{isSetup}}">
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap">Lamps</h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span><span style="font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:17px;color:#fff">{{lampCount}}</span></div>
+<div style="flex:none;display:flex;gap:4px">
+<div class="glass" style="flex:1;min-width:0;box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:14px 0 0 14px;font-size:16px;display:flex;flex-direction:column;justify-content:center"><span>{{lampLine}}</span><span style="color:var(--soft)">{{lampSub}}</span></div>
+<button onClick="{{connect}}" style="flex:0 0 148px;height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;height:64px;border-radius:0 14px 14px 0;background:{{connectBg}};color:{{connectInk}}">{{connectText}}</button>
+</div>
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap">Vehicle</h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span></div>
+<div style="flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px">
+<button aria-pressed="{{carSel0}}" onClick="{{useCar0}}" style="height:68px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:4px 0 7px;font-size:11px;letter-spacing:0;white-space:nowrap;border-radius:20px 6px 6px 6px;background:{{carBg0}};color:{{carInk0}};box-shadow:{{carNeon0}};display:flex;flex-direction:column;align-items:center;justify-content:space-between"><svg width="76" height="36" viewBox="30 64 330 160" aria-hidden="true" style="flex:none">
+<ellipse cx="195" cy="219" rx="146" ry="7" fill="#08090b"></ellipse>
+<path d="M74 172h42v40q0 7-7 7H81q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M74 172h42v40q0 7-7 7H81q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M128 112 143 79Q146 73 154 72Q195 69 236 72Q244 73 247 79L262 112Z" fill="var(--slate)"></path>
+<path d="M160 70H166M177 69H183M192 69H198M207 69H213M224 70H230" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path>
+<path d="M137 110 150 83Q152 79 158 78Q195 75 232 78Q238 79 240 83L253 110Z" fill="var(--off)"></path>
+<path d="M162 79 150 110H170L182 77Z" fill="#fff" opacity=".07"></path>
+<path d="M94 84H108Q113 84 113 89V109H100Q94 109 94 103ZM112 98H128V104H112Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M94 84H108Q113 84 113 89V109H100Q94 109 94 103ZM112 98H128V104H112Z" fill="var(--slate)"></path></g>
+<path d="M78 134Q80 110 104 108Q150 105 160 102H230Q240 105 286 108Q310 110 312 134V150H78Z" fill="var(--slate)"></path>
+<path d="M158 104 148 124M232 104 242 124" fill="none" stroke="var(--off)" stroke-width="2"></path>
+<path d="M74 126Q74 120 82 120H308Q316 120 316 126V178H74Z" fill="var(--deep)"></path>
+<path d="M122 118H268Q274 118 274 124V164Q274 170 268 170H122Q116 170 116 164V124Q116 118 122 118Z" fill="var(--sky)"></path>
+<path d="M124 124H266V164H124Z" fill="#0d0e11"></path>
+<path d="M124 134H266M124 154H266" fill="none" stroke="var(--sky)" stroke-width="3"></path>
+<path d="M118 144H272" fill="none" stroke="var(--sky)" stroke-width="9"></path>
+<path d="M80 126H112V160H80Z" fill="#121317"></path><path d="M84 131H108M84 131V155H108" fill="none" stroke="#ffffff" stroke-width="3"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M80 126H112V160H80Z" fill="#121317"></path><path d="M84 131H108M84 131V155H108" fill="none" stroke="#ffffff" stroke-width="3"></path></g>
+<path d="M70 172H320V194Q320 204 310 204H80Q70 204 70 194Z" fill="var(--sky)"></path>
+<path d="M136 178H254V196H136Z" fill="#121317"></path>
+<path d="M172 182H218V192H172Z" fill="var(--sky)"></path>
+<path d="M122 196h8v12h-8Z" fill="var(--sky)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M122 196h8v12h-8Z" fill="var(--sky)"></path></g>
+<path d="M110 204H280L270 212H120Z" fill="#121317"></path>
+</svg><span style="line-height:1">Truck</span></button>
+<button aria-pressed="{{carSel1}}" onClick="{{useCar1}}" style="height:68px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:4px 0 7px;font-size:11px;letter-spacing:0;white-space:nowrap;border-radius:6px;background:{{carBg1}};color:{{carInk1}};box-shadow:{{carNeon1}};display:flex;flex-direction:column;align-items:center;justify-content:space-between"><svg width="76" height="36" viewBox="30 64 330 160" aria-hidden="true" style="flex:none">
+<ellipse cx="195" cy="219" rx="138" ry="7" fill="#08090b"></ellipse>
+<path d="M82 178h38v34q0 7-7 7H89q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M82 178h38v34q0 7-7 7H89q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M124 73V69H134" fill="none" stroke="var(--sky)" stroke-width="4"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M124 73V69H134" fill="none" stroke="var(--sky)" stroke-width="4"></path></g>
+<path d="M104 122 117 82Q120 74 130 73Q195 70 260 73Q270 74 273 82L286 122Z" fill="var(--slate)"></path>
+<path d="M115 118 126 86Q128 80 135 79Q195 76 255 79Q262 80 264 86L275 118Z" fill="var(--off)"></path>
+<path d="M140 80 127 118H150L163 79Z" fill="#fff" opacity=".07"></path>
+<path d="M86 104Q86 98 93 98H104L110 116H92Q86 116 86 110Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 104Q86 98 93 98H104L110 116H92Q86 116 86 110Z" fill="var(--slate)"></path></g>
+<path d="M84 146Q86 122 106 119Q195 113 284 119Q304 122 306 146V152H84Z" fill="var(--slate)"></path>
+<path d="M138 118 130 138M252 118 260 138" fill="none" stroke="var(--off)" stroke-width="2"></path>
+<path d="M80 148Q80 138 90 138H300Q310 138 310 148V196Q310 206 300 206H90Q80 206 80 196Z" fill="var(--deep)"></path>
+<path d="M128 142H262V164Q262 168 256 168H134Q128 168 128 164Z" fill="#0d0e11"></path>
+<path d="M138 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M150 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M162 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M174 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M186 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M138 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M150 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M162 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M174 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path><path d="M186 145V164" fill="none" stroke="var(--sky)" stroke-width="4"></path></g>
+<path d="M86 142H122V160H96Q86 160 86 152Z" fill="#121317"></path><path d="M92 151H116" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 142H122V160H96Q86 160 86 152Z" fill="#121317"></path><path d="M92 151H116" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"></path></g>
+<path d="M80 174H310V196Q310 208 298 208H92Q80 208 80 196Z" fill="#121317"></path>
+<path d="M140 180H250V194H140Z" fill="#0a0b0d"></path>
+<path d="M146 198H244L238 208H152Z" fill="var(--sky)"></path>
+</svg><span style="line-height:1">SUV</span></button>
+<button aria-pressed="{{carSel2}}" onClick="{{useCar2}}" style="height:68px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:4px 0 7px;font-size:11px;letter-spacing:0;white-space:nowrap;border-radius:6px;background:{{carBg2}};color:{{carInk2}};box-shadow:{{carNeon2}};display:flex;flex-direction:column;align-items:center;justify-content:space-between"><svg width="76" height="36" viewBox="30 64 330 160" aria-hidden="true" style="flex:none">
+<ellipse cx="195" cy="219" rx="158" ry="7" fill="#08090b"></ellipse>
+<path d="M50 176h42v36q0 7-7 7H57q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M50 176h42v36q0 7-7 7H57q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M78 126H312V133H78Z" fill="var(--slate)"></path>
+<path d="M74 122H80V142H74ZM126 132H134V152H126Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M74 122H80V142H74ZM126 132H134V152H126Z" fill="var(--slate)"></path></g>
+<path d="M112 162Q138 120 164 117Q195 114 226 117Q252 120 278 162Z" fill="var(--slate)"></path>
+<path d="M124 160Q146 126 168 123Q195 120 222 123Q244 126 266 160Z" fill="var(--off)"></path>
+<path d="M160 126 138 160H156L176 123Z" fill="#fff" opacity=".07"></path>
+<path d="M88 144Q88 139 95 139H110L118 150H96Q88 150 88 144Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M88 144Q88 139 95 139H110L118 150H96Q88 150 88 144Z" fill="var(--slate)"></path></g>
+<path d="M46 186Q48 156 78 151Q104 148 122 157Q195 151 268 157Q286 148 312 151Q342 156 344 186Z" fill="var(--slate)"></path>
+<path d="M150 158 176 182M240 158 214 182" fill="none" stroke="var(--off)" stroke-width="2"></path>
+<path d="M44 180Q70 172 110 180Q195 188 280 180Q320 172 346 180V198Q346 208 334 208H56Q44 208 44 198Z" fill="var(--deep)"></path>
+<path d="M58 163Q84 161 112 176Q84 180 60 173Z" fill="#121317"></path><path d="M64 167Q86 167 104 175" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M58 163Q84 161 112 176Q84 180 60 173Z" fill="#121317"></path><path d="M64 167Q86 167 104 175" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path></g>
+<path d="M142 190H248L262 206H128Z" fill="#0d0e11"></path>
+<path d="M138 196H252M134 201H256" fill="none" stroke="var(--sky)" stroke-width="1.5"></path>
+<path d="M56 184 118 188 124 206H66Q56 206 56 198Z" fill="#121317"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M56 184 118 188 124 206H66Q56 206 56 198Z" fill="#121317"></path></g>
+<path d="M40 207H350V212H40Z" fill="var(--sky)"></path>
+</svg><span style="line-height:1">Sports car</span></button>
+<button aria-pressed="{{carSel3}}" onClick="{{useCar3}}" style="height:68px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:4px 0 7px;font-size:11px;letter-spacing:0;white-space:nowrap;border-radius:6px 20px 6px 6px;background:{{carBg3}};color:{{carInk3}};box-shadow:{{carNeon3}};display:flex;flex-direction:column;align-items:center;justify-content:space-between"><svg width="76" height="36" viewBox="30 64 330 160" aria-hidden="true" style="flex:none">
+<ellipse cx="195" cy="219" rx="134" ry="7" fill="#08090b"></ellipse>
+<path d="M86 184h32v28q0 7-7 7H93q-7 0-7-7Z" fill="#0a0b0d"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M86 184h32v28q0 7-7 7H93q-7 0-7-7Z" fill="#0a0b0d"></path></g>
+<path d="M94 148Q100 104 126 80Q134 73 146 72Q195 69 244 72Q256 73 264 80Q290 104 296 148Z" fill="var(--slate)"></path>
+<path d="M110 138Q114 108 134 85Q139 80 148 79Q195 76 242 79Q251 80 256 85Q276 108 280 138Q195 130 110 138Z" fill="var(--off)"></path>
+<path d="M154 80Q132 104 128 136L152 134Q156 104 178 78Z" fill="#fff" opacity=".07"></path>
+<path d="M152 132 194 126M238 132 198 128" fill="none" stroke="#0d0e11" stroke-width="2.5"></path>
+<path d="M78 122Q78 115 86 115H98L104 132H86Q78 132 78 126Z" fill="var(--slate)"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M78 122Q78 115 86 115H98L104 132H86Q78 132 78 126Z" fill="var(--slate)"></path></g>
+<path d="M88 166Q90 142 112 138Q195 129 278 138Q300 142 302 166Z" fill="var(--slate)"></path>
+<path d="M150 135Q138 146 136 158M240 135Q252 146 254 158" fill="none" stroke="var(--off)" stroke-width="2"></path>
+<path d="M84 172Q84 156 96 154Q195 164 294 154Q306 156 306 172V194Q306 208 292 208H98Q84 208 84 194Z" fill="var(--deep)"></path>
+<path d="M90 142Q100 146 134 160L132 169Q104 168 88 160Z" fill="#121317"></path><path d="M94 150Q108 156 126 163" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"></path>
+<g transform="matrix(-1 0 0 1 390 0)"><path d="M90 142Q100 146 134 160L132 169Q104 168 88 160Z" fill="#121317"></path><path d="M94 150Q108 156 126 163" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"></path></g>
+<path d="M138 162Q195 168 252 162L248 172Q195 178 142 172Z" fill="#0d0e11"></path>
+<path d="M136 166Q195 173 254 166" fill="none" stroke="#ffffff" stroke-width="2"></path>
+<path d="M132 182H258L250 200H140Z" fill="#0d0e11"></path>
+<path d="M137 188H253M139 194H251" fill="none" stroke="var(--sky)" stroke-width="2"></path>
+</svg><span style="line-height:1">Minivan</span></button>
+</div>
+<div style="flex:none;display:flex;gap:4px">
+<sc-if value="{{noOwn}}">
+<label style="position:relative;flex:1;height:54px;border-radius:6px 6px 27px 27px;background:var(--on);color:#04060b;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 12px 8px;box-sizing:border-box;cursor:pointer;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.05em;text-transform:uppercase"><span>Use my own photo</span><input type="file" accept="image/*" aria-label="Choose a photo of your vehicle" onChange="{{pickPhoto}}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+</sc-if>
+<sc-if value="{{owns}}">
+<button aria-pressed="{{hasPhoto}}" onClick="{{useOwn}}" style="flex:1;height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;border-radius:6px 6px 6px 27px;background:{{ownBg}};color:{{ownInk}};padding:0 10px 8px 6px;font-size:13px;white-space:nowrap">My photo</button>
+<button disabled="{{noPhoto}}" onClick="{{togglePlace}}" style="flex:1;height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;border-radius:6px;background:var(--off);color:var(--offInk)">{{placeText}}</button>
+<label style="position:relative;flex:1;height:54px;border-radius:6px 6px 27px 6px;background:var(--off);color:var(--offInk);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 12px 8px;box-sizing:border-box;cursor:pointer;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.05em;text-transform:uppercase"><span>Replace</span><input type="file" accept="image/*" aria-label="Choose a different photo of your vehicle" onChange="{{pickPhoto}}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+</sc-if>
+</div>
+<sc-if value="{{photoError}}">
+<p style="margin:0;color:var(--offInk)">That picture couldn't be opened. Try a JPG or PNG.</p>
+</sc-if>
+<sc-if value="{{placing}}">
+<p style="margin:0;color:var(--offInk)">Drag the photo to center it, then drag the rings onto your fog lights.</p>
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap"><label for="zoom">Photo size</label></h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span><span style="font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:17px;color:#fff">{{zoom}}%</span></div>
+<div style="flex:none;display:flex;gap:4px;height:54px">
+<button aria-label="Photo size down" onClick="{{zoomDn}}" style="flex:0 0 62px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:0;border-radius:27px 0 0 27px;background:var(--slate);color:#04060b;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M4 12h16"></path></svg></button>
+<input id="zoom" class="rng" type="range" min="100" max="400" value="{{zoom}}" onChange="{{setZoom}}" style="background:{{zoomBg}}">
+<button aria-label="Photo size up" onClick="{{zoomUp}}" style="flex:0 0 62px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:0;border-radius:0 27px 27px 0;background:var(--on);color:#04060b;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button>
+</div>
+</sc-if>
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap">Background</h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span></div>
+<div style="flex:none;display:flex;gap:4px">
+<button aria-pressed="{{bgVehicle}}" onClick="{{useVehicleBg}}" style="flex:1;height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;border-radius:27px 0 0 27px;background:{{bgA}};color:{{inkA}}">My vehicle</button>
+<label style="position:relative;flex:1;height:54px;border-radius:0 27px 27px 0;background:{{bgB}};color:{{inkB}};display:flex;align-items:flex-end;justify-content:flex-end;padding:0 12px 8px;box-sizing:border-box;cursor:pointer;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.05em;text-transform:uppercase"><span>Other picture</span><input type="file" accept="image/*" aria-label="Choose another picture for the background" onChange="{{pickBg}}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+</div>
+<div style="flex:none;display:flex;align-items:center;gap:8px;height:20px">
+<span style="width:20px;height:12px;flex:none;border-radius:6px 0 0 6px;background:var(--frame)"></span>
+<h2 style="margin:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);white-space:nowrap">Battery guard</h2>
+<span style="flex:1;height:12px;background:var(--frame)"></span><span style="font-family:'New Academy',Michroma,sans-serif;font-weight:400;font-size:17px;color:#fff">{{volts}}</span></div>
+<div style="flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px">
+<sc-for list="{{guards}}" as="g">
+<button disabled="{{offline}}" aria-pressed="{{g.sel}}" onClick="{{g.pick}}" style="height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;border-radius:{{g.shape}};background:{{g.bg}};color:{{g.ink}}">{{g.name}}</button>
+</sc-for>
+</div>
+<div class="glass" style="flex:none;border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;color:var(--offInk)">{{guardText}}</p>
+<sc-if value="{{confirmOff}}">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><button onClick="{{keepGuard}}" style="height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;border-radius:27px 0 0 27px;background:var(--on);color:#04060b">Keep on</button><button onClick="{{dropGuard}}" style="height:54px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:14px;padding:0 12px 8px;display:flex;align-items:flex-end;justify-content:flex-end;border-radius:0 27px 27px 0;background:var(--sky);color:#04060b">Turn off</button></div>
+</sc-if>
+</div>
+<div class="glass" style="border-radius:14px;flex:none">
+<button aria-expanded="{{more}}" onClick="{{toggleMore}}" style="width:100%;height:50px;padding:0 14px;border:0;background:none;display:flex;justify-content:space-between;align-items:center;text-transform:none"><span>Lamp list, password and log</span><span style="color:var(--soft)">{{moreText}}</span></button>
+<sc-if value="{{more}}">
+<div style="padding:0 14px 12px;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{known}}" as="k"><div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{k.name}}<br><span style="color:var(--soft)">{{k.detail}}</span></span><button aria-label="{{k.label}}" onClick="{{k.go}}" style="flex:0 0 92px;height:48px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:13px;border-radius:8px;background:var(--off);color:var(--offInk)">Forget</button></div></sc-for>
+<button aria-pressed="{{browsing}}" onClick="{{toggleBrowse}}" style="height:50px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:13px;border-radius:8px;background:{{browseBg}};color:{{browseInk}}">{{browseText}}</button>
+<sc-if value="{{browsing}}">
+<p style="margin:0;color:var(--offInk)">{{nearbyText}}</p>
+<sc-for list="{{nearby}}" as="d"><div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{d.name}}<br><span style="color:var(--soft)">{{d.detail}}</span></span><button aria-label="{{d.label}}" onClick="{{d.go}}" style="flex:0 0 92px;height:48px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:13px;border-radius:8px;background:var(--off);color:var(--offInk)">Use</button></div></sc-for>
+<button aria-pressed="{{showAll}}" onClick="{{toggleAll}}" style="height:50px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:13px;border-radius:8px;background:var(--off);color:var(--offInk)">{{allText}}</button>
+</sc-if>
+<label for="pw">Lamp password, if you set one in the Type S app</label>
+<input id="pw" type="password" autocomplete="off" value="{{password}}" onCommit="{{setPassword}}" style="height:50px;box-sizing:border-box;padding:0 16px;border:1px solid var(--slate);border-radius:8px;background:#070b14">
+<pre style="margin:0;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.4 monospace;-webkit-text-stroke:0;color:var(--offInk);user-select:text;-webkit-user-select:text">{{log}}</pre>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</div>
+
+<nav aria-label="Main" style="position:absolute;left:8px;right:8px;top:{{navTop}};height:64px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px">
+<sc-for list="{{tabs}}" as="t">
+<button aria-current="{{t.cur}}" onClick="{{t.go}}" style="border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;font-size:15px;padding:0 9px 9px;border-radius:{{t.shape}};background:{{t.bg}};box-shadow:{{t.ring}};color:{{t.ink}};display:flex;align-items:flex-end;justify-content:flex-end">{{t.name}}</button>
+</sc-for>
+</nav>
+<button aria-label="{{powerLabel}}" onClick="{{power}}" style="position:absolute;left:8px;right:8px;top:{{powerTop}};height:76px;border:0;font-family:'New Academy',Michroma,sans-serif;font-weight:400;letter-spacing:.05em;padding:0 26px 0 0;border-radius:8px 8px 38px 38px;overflow:hidden;background:{{powerBg}};color:{{powerInk}};display:flex;align-items:stretch;justify-content:space-between;font-size:23px;letter-spacing:.1em">
+<span style="width:92px;border-right:5px solid #04060b;display:grid;place-items:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.6 6.6a8 8 0 1 0 10.8 0"></path></svg></span><span style="align-self:center">{{powerText}}</span></button>
+<sc-if value="{{offline}}"><span class="neon" aria-hidden="true" style="position:absolute;left:8px;right:8px;top:{{powerTop}};height:76px;box-sizing:border-box;border-radius:8px 8px 38px 38px;pointer-events:none"></span></sc-if>
+</div></template>
+<script src="view.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

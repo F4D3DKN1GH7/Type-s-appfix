@@ -25,12 +25,14 @@ No account, no analytics, no network calls.
 
 ### Use
 
-- The first time, tap **Find lamps**. Fog lamps are recognised by their Bluetooth
-  service ID even if they broadcast no name, and shown first with a green dot.
-  Tick **Show all nearby devices** to see everything with its signal strength
-  and MAC address if your lamps don't show up.
-- Tap **Use** on your lamp. The app remembers it and reconnects by itself
-  whenever the app is open.
+- The first time, press **Connect**. The app listens for a few seconds and takes the
+  two fog lamps it hears best. They are recognised by their Bluetooth service ID even
+  if they broadcast no name. It remembers them and reconnects whenever the app is open.
+- If it took the wrong lamps or found none, open **Setup → Lamp list, password and log**
+  to forget lamps, pick them by hand, or show every nearby device.
+- **Color**, **Modes** and **Saved** set the look; **Setup** has the vehicle picture,
+  background and battery guard. The Prism and Cycle previews are sample colors, because
+  the lamps' real patterns are not known yet.
 - Scanning runs at full speed only while the app is on screen and a lamp is not
   yet connected. When you leave the app it stops scanning and disconnects:
   nothing runs in the background.
@@ -39,6 +41,14 @@ No account, no analytics, no network calls.
   Leaving the app sends your last change before disconnecting.
 
 ### Build
+
+The screen is a page bundled in `app/src/main/assets/ui`, shown in Android's WebView. It has
+no internet access. `MainActivity` connects it to the Bluetooth code in `LampManager`.
+Fonts: Gruppo and Michroma (SIL Open Font License, texts next to the fonts) and New Academy
+by Gustavo Paz L. (CC BY-SA 4.0).
+
+Running the **Build APK** workflow by hand on a branch publishes a `test` pre-release and
+leaves `latest` alone.
 
 Every push to `main` builds the APK with GitHub Actions (tests first) and
 publishes it as the `latest` release. Locally: `gradle :app:assembleRelease`
