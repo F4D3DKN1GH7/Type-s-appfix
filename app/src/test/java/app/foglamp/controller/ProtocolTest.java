@@ -64,6 +64,29 @@ public class ProtocolTest {
         assertEquals(Protocol.hex(d), Protocol.hex(Protocol.decrypt(Protocol.encrypt(d))));
     }
 
+    /** The experimental packets are guesses; this pins that they are only ever plain glow light commands. */
+    @Test
+    public void colorTestPacketsAreGlowCommandsWithinTheBrightnessCap() {
+        Protocol p = new Protocol();
+        assertEquals("45 00 00 10 46 32 00 00 ff 00 00 00 00 00 00 00 00 00 00 87",
+                Protocol.hex(Protocol.decrypt(p.rgbTest(0, 100))));
+        assertEquals("45 01 00 10 46 32 00 00 00 ff 00 00 00 00 00 00 00 00 00 88",
+                Protocol.hex(Protocol.decrypt(p.rgbTest(1, 100))));
+        assertEquals("45 02 00 10 46 32 00 01 00 00 ff 00 00 00 00 00 00 00 00 8a",
+                Protocol.hex(Protocol.decrypt(p.rgbTest(2, 100))));
+        assertEquals("45 03 00 10 46 32 ff 00 00 00 00 00 00 00 00 00 00 00 00 8a",
+                Protocol.hex(Protocol.decrypt(p.indexTest(255, 100))));
+    }
+
+    /** For the 49 known colors the test packet is the same as the normal one. */
+    @Test
+    public void indexTestMatchesNormalPacketForKnownColors() {
+        for (int c = 0; c < 49; c++) {
+            assertEquals(Protocol.hex(new Protocol().light(light(true, 1, 1, 80, 50, c))),
+                    Protocol.hex(new Protocol().indexTest(c, 80)));
+        }
+    }
+
     @Test
     public void palette() {
         assertEquals(0xff0000, Protocol.paletteRgb(0));

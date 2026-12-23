@@ -62,6 +62,19 @@ sign an app with it, so only install builds from this repository's releases.
 - **Battery protection:** shows the battery voltage and the lamps' low-voltage cut-off,
   and lets you pick the app's Off / Low / Mid / High presets
 
+### Color test (experimental, Android app only)
+
+The official app only ever sends color numbers 0–48, so whether the lamps can
+show anything in between is unknown. The **Color test** panel tries to find out
+with commands that are **guesses, not taken from the official app**:
+
+1. **RGB tests 1–3** ask for red the known way and for blue in three guessed
+   places in the packet. Blue lamps mean that place carries full color.
+2. **Color numbers 49–255** may be ignored, or may show extra colors.
+
+They are all steady-glow light commands within the 70% cap; none of them touches
+the battery protection or the password. How the lamps react is not known yet.
+
 ## Use
 
 Web Bluetooth needs **Chrome on Android** (or desktop Chrome/Edge), and the page
