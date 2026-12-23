@@ -96,6 +96,43 @@ public final class Protocol {
         return finish(p);
     }
 
+    /**
+     * EXPERIMENTAL: these packets are guesses, not taken from the official app, which only ever
+     * sends color indexes 0-48. Each one is a steady-glow light command (never the voltage or
+     * password commands) that asks for red the known way and for blue in a guessed place, so
+     * blue lamps mean the guess is right and red lamps mean the extra bytes were ignored.
+     */
+    public static final String[] RGB_TEST_NAMES = {"RGB test 1", "RGB test 2", "RGB test 3"};
+    private static final int[][] RGB_TESTS = {
+            {0, 0, 255},          // red, green, blue in bytes 6-8
+            {0, 0, 0, 255},       // index in byte 6, then red, green, blue in bytes 7-9
+            {0, 1, 0, 0, 255},    // index in byte 6, a flag in byte 7, then red, green, blue in bytes 8-10
+    };
+
+    public synchronized byte[] rgbTest(int test, int brightness) {
+        return experimental(brightness, RGB_TESTS[test]);
+    }
+
+    /** First color index the official app never sends. */
+    public static final int FIRST_HIDDEN_COLOR = 49;
+
+    /** EXPERIMENTAL: steady glow with any index 0-255, to see if the lamps know more than 49 colors. */
+    public synchronized byte[] indexTest(int index, int brightness) {
+        return experimental(brightness, new int[]{index});
+    }
+
+    private byte[] experimental(int brightness, int[] colorBytes) {
+        byte[] p = new byte[20];
+        p[0] = (byte) HEADER;
+        p[1] = (byte) seq;
+        p[2] = CMD_LIGHT;
+        p[3] = 1 << 4;
+        p[4] = (byte) (int) (brightness * FOG_BRIGHTNESS_SCALE);
+        p[5] = 50;
+        for (int i = 0; i < colorBytes.length; i++) p[6 + i] = (byte) colorBytes[i];
+        return finish(p);
+    }
+
     public synchronized byte[] password(String pw) {
         byte[] p = new byte[20];
         p[0] = (byte) HEADER;

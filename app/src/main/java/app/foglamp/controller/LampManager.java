@@ -171,6 +171,20 @@ public final class LampManager {
         for (Lamp l : lamps.values()) if (l.state == CONNECTED) write(l, proto.light(s));
     }
 
+    /** Color test: see {@link Protocol#rgbTest}. */
+    public void sendRgbTest(int test) {
+        int brightness = host.lightState().brightness;
+        host.log("Color test: " + Protocol.RGB_TEST_NAMES[test]);
+        for (Lamp l : lamps.values()) if (l.state == CONNECTED) write(l, proto.rgbTest(test, brightness));
+    }
+
+    /** Color test: see {@link Protocol#indexTest}. */
+    public void sendIndexTest(int index) {
+        int brightness = host.lightState().brightness;
+        host.log("Color test: color number " + index);
+        for (Lamp l : lamps.values()) if (l.state == CONNECTED) write(l, proto.indexTest(index, brightness));
+    }
+
     public void sendPassword() {
         for (Lamp l : lamps.values()) if (l.state == CONNECTED) write(l, proto.password(host.password()));
     }

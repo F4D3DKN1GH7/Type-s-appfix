@@ -45,7 +45,8 @@ public class MainActivity extends Activity implements LampManager.Host {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Protocol.LightState state = new Protocol.LightState();
-    private final List<Button> paletteButtons = new ArrayList<>(), modeButtons = new ArrayList<>(), presetButtons = new ArrayList<>();
+    private final List<Button> paletteButtons = new ArrayList<>(), modeButtons = new ArrayList<>(), presetButtons = new ArrayList<>(),
+            testButtons = new ArrayList<>();
     private final StringBuilder logText = new StringBuilder();
 
     private SharedPreferences prefs;
@@ -58,6 +59,10 @@ public class MainActivity extends Activity implements LampManager.Host {
     private EditText passwordField;
     private Protocol.Voltage lastVoltage;
     private final Runnable sendLight = () -> manager.sendLight();
+    private int testIndex = Protocol.FIRST_HIDDEN_COLOR;
+    private TextView testLabel;
+    private SeekBar testSlider;
+    private final Runnable sendTest = () -> manager.sendIndexTest(testIndex);
 
     // ---------- lifecycle ----------
 
@@ -299,6 +304,8 @@ public class MainActivity extends Activity implements LampManager.Host {
         rp.topMargin = dp(8);
         battery.addView(readBtn, rp);
 
+        buildColorTest(root);
+
         // Password & log
         LinearLayout misc = panel(root);
         labelRow(misc, "Lamp password & log");
@@ -329,6 +336,65 @@ public class MainActivity extends Activity implements LampManager.Host {
         return scroll;
     }
 
+    /** Temporary panel for finding out whether the lamps accept colors beyond the 49 known ones. */
+    private void buildColorTest(LinearLayout root) {
+        LinearLayout p = panel(root);
+        labelRow(p, "Color test (experimental)");
+        p.addView(text("Tries colors the official app never sends. Use it parked. " +
+                "If the lamps act oddly, tap Back to normal, or cut their power and turn them on again.", 13, 0xffffcf6b));
+
+        TextView one = text("1. Tap each one. Blue means full color works. Red means it was ignored.", 13, MUTED);
+        one.setPadding(0, dp(12), 0, dp(8));
+        p.addView(one);
+        LinearLayout tests = horizontal();
+        for (int i = 0; i < Protocol.RGB_TEST_NAMES.length; i++) {
+            int n = i;
+            testButton(tests, Protocol.RGB_TEST_NAMES[i], () -> manager.sendRgbTest(n));
+        }
+        p.addView(tests);
+
+        TextView two = text("2. Step through the extra color numbers and note any new colors.", 13, MUTED);
+        two.setPadding(0, dp(14), 0, 0);
+        p.addView(two);
+        testSlider = slider(Protocol.FIRST_HIDDEN_COLOR, 255, testIndex, this::tryIndex);
+        p.addView(testSlider);
+        LinearLayout steps = horizontal();
+        testButton(steps, "−", () -> tryIndex(testIndex - 1));
+        testLabel = text("Number " + testIndex, 15, TEXT);
+        testLabel.setGravity(Gravity.CENTER);
+        steps.addView(testLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        testButton(steps, "+", () -> tryIndex(testIndex + 1));
+        p.addView(steps);
+
+        LinearLayout back = horizontal();
+        back.setPadding(0, dp(12), 0, 0);
+        testButton(back, "Back to normal", () -> apply(true));
+        p.addView(back);
+    }
+
+    private void testButton(LinearLayout row, String label, Runnable action) {
+        Button b = button(label, false);
+        b.setTextSize(13);
+        b.setOnClickListener(v -> {
+            main.removeCallbacks(sendTest);
+            main.removeCallbacks(sendLight);
+            action.run();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        row.addView(b, lp);
+        testButtons.add(b);
+    }
+
+    private void tryIndex(int index) {
+        testIndex = Math.max(Protocol.FIRST_HIDDEN_COLOR, Math.min(255, index));
+        testLabel.setText("Number " + testIndex);
+        testSlider.setProgress(testIndex);
+        main.removeCallbacks(sendLight);
+        main.removeCallbacks(sendTest);
+        main.postDelayed(sendTest, 90);
+    }
+
     private void choosePreset(int idx) {
         if (idx == 0) {
             new AlertDialog.Builder(this)
@@ -351,6 +417,11 @@ public class MainActivity extends Activity implements LampManager.Host {
         powerBtn.setTextColor(state.on ? 0xff08130d : TEXT);
         readBtn.setEnabled(connected);
         for (Button b : presetButtons) b.setEnabled(connected);
+        for (Button b : testButtons) {
+            b.setEnabled(connected);
+            b.setAlpha(connected ? 1f : 0.45f);
+        }
+        testSlider.setEnabled(connected);
         findBtn.setText(manager.isBrowsing() ? "Done" : "Find lamps");
 
         // remembered lamps
