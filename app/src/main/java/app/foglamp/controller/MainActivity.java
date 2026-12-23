@@ -57,7 +57,8 @@ public class MainActivity extends Activity implements LampManager.Host {
     private View swatch;
     private EditText passwordField;
     private Protocol.Voltage lastVoltage;
-    private final Runnable sendLight = () -> manager.sendLight();
+    private boolean lightWaiting;
+    private final Runnable sendLight = () -> { lightWaiting = false; manager.sendLight(); };
 
     // ---------- lifecycle ----------
 
@@ -86,7 +87,9 @@ public class MainActivity extends Activity implements LampManager.Host {
     @Override
     protected void onStop() {
         super.onStop();
-        // Nothing runs in the background: stop scanning and drop the lamps when the app leaves the screen.
+        // Nothing stays running in the background: send the last change, then stop scanning and drop the lamps.
+        main.removeCallbacks(sendLight);
+        if (lightWaiting) sendLight.run();
         manager.setForeground(false);
     }
 
@@ -172,6 +175,7 @@ public class MainActivity extends Activity implements LampManager.Host {
                 .putInt("color", state.color).putInt("brightness", state.brightness).putInt("speed", state.speed).apply();
         render();
         main.removeCallbacks(sendLight);
+        lightWaiting = true;
         main.postDelayed(sendLight, immediate ? 0 : 90);
     }
 
