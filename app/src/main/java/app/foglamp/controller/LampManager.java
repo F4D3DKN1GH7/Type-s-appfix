@@ -16,7 +16,10 @@ import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanRecord;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
@@ -24,7 +27,6 @@ import android.os.Looper;
 import android.os.ParcelUuid;
 import android.os.SystemClock;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -67,11 +69,9 @@ public final class LampManager {
         public int state = DISCONNECTED;
         BluetoothGatt gatt;
         BluetoothGattCharacteristic write;
-        final ArrayDeque<Runnable> ops = new ArrayDeque<>();
-        boolean opBusy;
+        CommandQueue queue;
         int failures;
         long nextAttemptAt;
-        int opToken;
 
         Lamp(String address) { this.address = address; }
 
@@ -79,7 +79,8 @@ public final class LampManager {
     }
 
     private static final String[] NAME_PREFIXES = {"TYPE_S", "TPS_"};
-    private static final long CONNECT_TIMEOUT_MS = 15000, OP_TIMEOUT_MS = 2500, SEEN_EXPIRY_MS = 10000;
+    private static final long CONNECT_TIMEOUT_MS = 15000, NOTIFY_TIMEOUT_MS = 2500, SEEN_EXPIRY_MS = 10000,
+            FIRST_RETRY_MS = 1000, MAX_RETRY_MS = 5000, DRAIN_MS = 2000, DRAIN_CHECK_MS = 50;
 
     private final Context ctx;
     private final Host host;
@@ -89,8 +90,9 @@ public final class LampManager {
     private final Map<String, Seen> seen = new LinkedHashMap<>();
     private final Map<String, Lamp> lamps = new LinkedHashMap<>();
 
-    private boolean foreground, browsing, scanning;
-    private long lastNotify;
+    private boolean foreground, browsing, scanning, watchingBluetooth;
+    private long lastNotify, drainUntil;
+    private final Runnable drain = this::drain;
 
     public LampManager(Context ctx, Host host) {
         this.ctx = ctx.getApplicationContext();
@@ -131,11 +133,49 @@ public final class LampManager {
 
     public void setForeground(boolean fg) {
         foreground = fg;
+        main.removeCallbacks(drain);
+        watchBluetooth(fg);
         if (!fg) {
-            for (Lamp l : lamps.values()) drop(l, null);
             seen.clear();
+            drainUntil = SystemClock.elapsedRealtime() + DRAIN_MS;
+            drain();
         }
         updateScan();
+    }
+
+    /** After leaving the screen: disconnects each lamp once its last commands are through, or time is up. */
+    private void drain() {
+        boolean timeUp = SystemClock.elapsedRealtime() >= drainUntil, waiting = false;
+        for (Lamp l : lamps.values()) {
+            if (l.state == CONNECTED && !timeUp && !l.queue.isIdle()) waiting = true;
+            else if (l.state != DISCONNECTED) drop(l, null);
+        }
+        if (waiting) main.postDelayed(drain, DRAIN_CHECK_MS);
+    }
+
+    /** Recovers by itself when Bluetooth is switched off and on while the app is open. */
+    private final BroadcastReceiver bluetoothState = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            int state = i.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+            if (state == BluetoothAdapter.STATE_OFF) {
+                scanning = false;
+                for (Lamp l : lamps.values()) if (l.state != DISCONNECTED) drop(l, null);
+                host.log("Bluetooth is off");
+                host.onLampsChanged();
+            } else if (state == BluetoothAdapter.STATE_ON) {
+                host.log("Bluetooth is on");
+                for (Lamp l : lamps.values()) if (l.nextAttemptAt != Long.MAX_VALUE) l.nextAttemptAt = 0;
+                updateScan();
+            }
+        }
+    };
+
+    private void watchBluetooth(boolean on) {
+        if (on == watchingBluetooth) return;
+        watchingBluetooth = on;
+        if (on) ctx.registerReceiver(bluetoothState, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
+        else ctx.unregisterReceiver(bluetoothState);
     }
 
     /** Shows the list of nearby devices (keeps scanning while it is open). */
@@ -318,12 +358,12 @@ public final class LampManager {
         boolean wasConnected = l.state == CONNECTED;
         l.gatt = null;
         l.write = null;
-        l.ops.clear();
-        l.opBusy = false;
+        if (l.queue != null) l.queue.close();
+        l.queue = null;
         l.state = DISCONNECTED;
         if (reason != null) {
             l.failures++;
-            long backoff = Math.min(2000L << Math.min(l.failures - 1, 4), 30000L);
+            long backoff = Math.min(FIRST_RETRY_MS << Math.min(l.failures - 1, 4), MAX_RETRY_MS);
             l.nextAttemptAt = SystemClock.elapsedRealtime() + backoff;
             host.log(l.label() + ": " + reason + (foreground ? " — retrying in " + backoff / 1000 + " s" : ""));
         } else if (wasConnected) {
@@ -357,22 +397,28 @@ public final class LampManager {
             main.post(() -> {
                 Lamp l = lampFor(g);
                 if (l == null) return;
+                if (status != BluetoothGatt.GATT_SUCCESS || g.getServices().isEmpty()) {
+                    drop(l, "could not read the lamp's services (status " + status + ")");   // a weak signal, not a wrong device
+                    return;
+                }
                 BluetoothGattService svc = g.getService(Protocol.SERVICE);
                 if (svc == null) {
-                    StringBuilder sb = new StringBuilder();
-                    for (BluetoothGattService s : g.getServices()) sb.append(s.getUuid()).append(' ');
-                    host.log(l.label() + ": not a fog lamp controller. Services: " + sb.toString().trim());
+                    host.log(l.label() + ": not a fog lamp controller. Services: " + serviceList(g));
                     drop(l, "fog lamp service not found");
                     l.nextAttemptAt = Long.MAX_VALUE;   // wrong device: stop retrying until picked again
                     return;
                 }
                 l.write = svc.getCharacteristic(Protocol.WRITE_CHAR);
                 if (l.write == null) { drop(l, "write characteristic missing"); return; }
-                BluetoothGattCharacteristic n = svc.getCharacteristic(Protocol.NOTIFY_CHAR);
-                if (n != null) enableNotify(l, n);
+                l.queue = new CommandQueue(new GattLink(l, g));
                 l.state = CONNECTED;
-                l.failures = 0;
-                host.log(l.label() + ": connected");
+                host.log(l.label() + ": connected. Services: " + serviceList(g));
+                BluetoothGattCharacteristic n = svc.getCharacteristic(Protocol.NOTIFY_CHAR);
+                if (n == null || !enableNotify(g, n)) l.queue.open();
+                else {
+                    CommandQueue q = l.queue;
+                    main.postDelayed(() -> { if (l.queue == q) q.open(); }, NOTIFY_TIMEOUT_MS);
+                }
                 write(l, proto.password(host.password()));
                 write(l, proto.light(host.lightState()));
                 write(l, proto.getVoltage());
@@ -386,14 +432,13 @@ public final class LampManager {
             main.post(() -> {
                 Lamp l = lampFor(g);
                 if (l == null) return;
-                if (status != BluetoothGatt.GATT_SUCCESS) host.log(l.label() + ": write failed (status " + status + ")");
-                opDone(l);
+                if (l.queue != null) l.queue.onWritten(status == BluetoothGatt.GATT_SUCCESS, status);
             });
         }
 
         @Override
         public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
-            main.post(() -> { Lamp l = lampFor(g); if (l != null) opDone(l); });
+            main.post(() -> { Lamp l = lampFor(g); if (l != null && l.queue != null) l.queue.open(); });
         }
 
         @Override
@@ -417,68 +462,70 @@ public final class LampManager {
         int cmd = d[2] & 0xff, status = d[3] & 0xff;
         host.log(l.label() + " ← cmd " + cmd + " status " + status);
         if ((d[0] & 0xff) != Protocol.HEADER) return;
+        if (l.queue != null) l.queue.onReply(cmd);
+        if (cmd == Protocol.CMD_LIGHT && status != 0) host.log(l.label() + ": light command refused");
         if (cmd == Protocol.CMD_PASSWORD && status != 0) host.log(l.label() + ": password rejected — enter the lamp password");
         if (cmd == Protocol.CMD_SET_VOLTAGE) host.log(l.label() + ": battery protection " + (status == 0 ? "saved" : "NOT saved"));
         if (cmd == Protocol.CMD_GET_VOLTAGE) host.onVoltage(Protocol.parseVoltage(d));
     }
 
-    // ---------- GATT operation queue (Android allows one at a time) ----------
+    // ---------- sending (Android allows one Bluetooth operation at a time) ----------
 
+    /** Turns on the lamp's answers. Commands start once this is done. */
     @SuppressWarnings("deprecation")
-    private void enableNotify(Lamp l, BluetoothGattCharacteristic n) {
-        enqueue(l, () -> {
-            BluetoothGatt g = l.gatt;
-            BluetoothGattDescriptor d = n.getDescriptor(Protocol.CCCD);
-            if (g == null || !g.setCharacteristicNotification(n, true) || d == null) { opDone(l); return; }
-            boolean ok;
-            if (Build.VERSION.SDK_INT >= 33) {
-                ok = g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS;
-            } else {
-                d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-                ok = g.writeDescriptor(d);
-            }
-            if (!ok) opDone(l);
-        });
+    private static boolean enableNotify(BluetoothGatt g, BluetoothGattCharacteristic n) {
+        BluetoothGattDescriptor d = n.getDescriptor(Protocol.CCCD);
+        if (!g.setCharacteristicNotification(n, true) || d == null) return false;
+        if (Build.VERSION.SDK_INT >= 33) {
+            return g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS;
+        }
+        d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+        return g.writeDescriptor(d);
     }
 
-    @SuppressWarnings("deprecation")
     private void write(Lamp l, byte[] data) {
-        enqueue(l, () -> {
-            BluetoothGatt g = l.gatt;
-            BluetoothGattCharacteristic c = l.write;
-            if (g == null || c == null) { opDone(l); return; }
+        if (l.queue != null) l.queue.add(data);
+    }
+
+    private static String serviceList(BluetoothGatt g) {
+        StringBuilder sb = new StringBuilder();
+        for (BluetoothGattService s : g.getServices()) sb.append(s.getUuid()).append(' ');
+        return sb.toString().trim();
+    }
+
+    /** Connects a lamp's {@link CommandQueue} to Android's Bluetooth. */
+    private final class GattLink implements CommandQueue.Link {
+        private final Lamp lamp;
+        private final BluetoothGatt gatt;
+
+        GattLink(Lamp lamp, BluetoothGatt gatt) { this.lamp = lamp; this.gatt = gatt; }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean write(byte[] data) {
+            BluetoothGattCharacteristic c = lamp.write;
+            if (lamp.gatt != gatt || c == null) return false;
             int type = (c.getProperties() & BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
                     ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                     : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
-            boolean ok;
             if (Build.VERSION.SDK_INT >= 33) {
-                ok = g.writeCharacteristic(c, data, type) == BluetoothStatusCodes.SUCCESS;
-            } else {
-                c.setWriteType(type);
-                c.setValue(data);
-                ok = g.writeCharacteristic(c);
+                return gatt.writeCharacteristic(c, data, type) == BluetoothStatusCodes.SUCCESS;
             }
-            if (!ok) { host.log(l.label() + ": write not accepted"); opDone(l); }
-        });
-    }
+            c.setWriteType(type);
+            c.setValue(data);
+            return gatt.writeCharacteristic(c);
+        }
 
-    private void enqueue(Lamp l, Runnable op) {
-        l.ops.add(op);
-        if (!l.opBusy) next(l);
-    }
+        @Override public void after(long ms, Runnable r) { main.postDelayed(r, ms); }
 
-    private void next(Lamp l) {
-        Runnable op = l.ops.poll();
-        if (op == null) { l.opBusy = false; return; }
-        l.opBusy = true;
-        final int token = ++l.opToken;
-        main.postDelayed(() -> { if (l.opBusy && l.opToken == token) opDone(l); }, OP_TIMEOUT_MS);
-        op.run();
-    }
+        @Override public void log(String line) { host.log(lamp.label() + ": " + line); }
 
-    private void opDone(Lamp l) {
-        l.opBusy = false;
-        next(l);
+        @Override public void onDelivered() { lamp.failures = 0; }
+
+        @Override
+        public void onStalled(String reason) {
+            if (lamp.gatt == gatt) drop(lamp, reason);
+        }
     }
 
     private void saveRemembered() {

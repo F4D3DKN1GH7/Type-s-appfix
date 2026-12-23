@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ['index.html', 'README.md']
+  pull_request:
+    paths-ignore: ['index.html', 'README.md']
   workflow_dispatch:
 
 permissions:
@@ -38,7 +40,9 @@ jobs:
           name: FogLampController
           path: FogLampController.apk
 
+      # Pull requests only build and test; the APK is on the run's page as an artifact.
       - name: Publish as the "latest" release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

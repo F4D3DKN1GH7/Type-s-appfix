@@ -34,6 +34,9 @@ No account, no analytics, no network calls.
 - Scanning runs at full speed only while the app is on screen and a lamp is not
   yet connected. When you leave the app it stops scanning and disconnects:
   nothing runs in the background.
+- Every command is checked. If the phone can't send it, or the lamp doesn't answer,
+  the app sends it again (up to 5 tries) and reconnects if nothing gets through.
+  Leaving the app sends your last change before disconnecting.
 
 ### Build
 
@@ -76,6 +79,22 @@ won't let Chrome use Bluetooth.
 
 If the lamps don't react, open **Lamp password & log** on the page: the lamps'
 replies are shown there.
+
+## What happens without the phone
+
+The app can't reach the lamps once the signal is lost, so any fallback has to come from
+the lamps' own hardware. What is known so far:
+
+- The kit is two bulbs plus a separate **Smart Hub** box, which holds the Bluetooth.
+  Per Type S, the plain white light works without the hub; the hub adds color and effects
+  ([help page](https://help.typesauto.com/hc/en-us/articles/40072918892180-If-I-don-t-connect-the-smart-hub-to-the-battery-will-the-lights-still-work)).
+- No known command stores a default look in the hub.
+- Another Type S kit (LM57485) uses a Bluetooth module built on a **Nordic nRF51** chip
+  ([module manual](https://manualmachine.com/winplus/bleled/11368586-user-manual)). Whether
+  the fog light hub uses the same one is not confirmed.
+- Nordic chips can take updates over Bluetooth only if the maker built that in. It would show
+  up as service `00001530-1212-efde-1523-785feabcd123` or `fe59`. The app logs the
+  lamp's services on connect, so the log answers this.
 
 ## Protocol notes
 

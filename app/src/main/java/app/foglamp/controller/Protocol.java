@@ -208,6 +208,11 @@ public final class Protocol {
         return out;
     }
 
+    /** Which command an encrypted packet carries. */
+    public static int commandOf(byte[] encrypted) {
+        return decrypt(encrypted)[2] & 0xff;
+    }
+
     // ---------- palette ----------
 
     /** The lamps' 49 colors: 12 hues x 4 saturation steps, and 48 = white. Returns 0xRRGGBB. */
