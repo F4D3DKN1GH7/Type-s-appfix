@@ -301,7 +301,7 @@ public class MainActivity extends Activity implements LampManager.Host {
         public String init() throws JSONException {
             JSONObject look = new JSONObject().put("on", state.on).put("mode", state.mode).put("sub", state.sub)
                     .put("color", state.color).put("bright", state.brightness).put("speed", state.speed);
-            return new JSONObject().put("look", look).put("password", password())
+            return new JSONObject().put("look", look).put("password", MainActivity.this.password())
                     .put("ui", new JSONObject(prefs.getString("screen", "{}"))).toString();
         }
 
