@@ -1,6 +1,6 @@
 # Type-s-appfix
 
-A small, private replacement controller for **Type S smart RGB fog lamps**
+A privacy focused replacement controller for **Type S smart RGB fog lamps**
 (the ones that show up over Bluetooth as `TYPE_S_LED_FL_01` / `TYPE_S_LED_FL_02`).
 
 It comes in two forms that do the same thing:
@@ -9,9 +9,9 @@ It comes in two forms that do the same thing:
   [latest release](../../releases/latest). It asks only for Bluetooth
   ("Nearby devices"; on Android 8–11, Location, which Android requires for
   Bluetooth scanning). It has no internet permission at all.
-- **Web page** (`index.html`): works in Chrome over https, handy for testing.
+- **Web page** (`index.html`): works in Chrome over https.
 
-No account, no analytics, no network calls.
+No account needed. no invasive permissions. All of the things Type-s demanded, from constant location to innappropriate levels of access to your phone, have been stripped out. a foglight should never ask for your "advertisement ID" or constant access to where you are. 
 
 ## Android app
 
@@ -53,7 +53,7 @@ sign an app with it, so only install builds from this repository's releases.
 - On / off
 - The lamps' 49-color palette (12 hues × 4 saturation steps) plus white
 - Brightness and effect speed
-- Modes: Glow, Blink, Strobe, Fade, Prism 1–10, Cycle 1–10
+- Modes: Glow, Blink, Strobe, Fade, Prism, and cycle
 - Several lamp controllers at once (every change goes to all connected lamps)
 - Optional lamp password (only needed if one was set in the official app)
 - Remembers your last settings in the browser
@@ -79,7 +79,7 @@ replies are shown there.
 
 ## Protocol notes
 
-Worked out from the official Android app (v3.12.4) for interoperability with
+created using decompiled official Android app (v3.12.4) for interoperability with
 the user's own lamps.
 
 | Item | Value |
